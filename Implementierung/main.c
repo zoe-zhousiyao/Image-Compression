@@ -48,24 +48,32 @@ struct Image {
 
 struct Image *
 readImage(FILE *fp, int height, int width);
+
 struct Image *
 create_bmp(struct Image *image, int x, int y, int w, int h);
+
 bool
 check_header(struct BITMAP_header *bmp_header, struct DIB_header *dib_header,
 			 FILE *fp);
+
 void
 freeImage(struct Image *image);
+
 long
 _get_file_size(FILE *fp);
 
 int
 _get_image_size_bytes(struct DIB_header *dib_header);
+
 int
 _get_image_row_size_bytes(struct DIB_header *dib_header);
+
 int
 _get_bytes_per_pixel(struct DIB_header *dib_header);
+
 int
 _get_padding(struct DIB_header *dib_header);
+
 int
 _get_position_x_row(int x, struct DIB_header *dib_header);
 
@@ -508,8 +516,8 @@ main()
 	return 0;
 }
 
-//int
-//main(int argc, char **argv)
+// int
+// main(int argc, char **argv)
 //{
 //	// Rahmenprogramm muss etwaige Randfaelle korrekt abfangen
 //	// und im Falle eines Fehlers mit einer aussagekraftigen Fehlermeldung auf
@@ -598,4 +606,4 @@ main()
 //	}
 //
 //	return 0;
-//}
+// }
