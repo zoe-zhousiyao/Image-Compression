@@ -52,7 +52,7 @@ readImage(FILE *fp, int height, int width);
 struct Image *
 create_bmp(struct Image *image, int x, int y, int w, int h);
 
-bool
+int
 check_header(struct BITMAP_header *bmp_header, struct DIB_header *dib_header,
 			 FILE *fp);
 
@@ -107,9 +107,9 @@ readImage(FILE *fp, int height, int width)
 		return NULL;
 	}
 	// check header
-	bool is_valid_header =
+	int is_valid_header =
 		check_header(&image->bitmap_header, &image->dib_header, fp);
-	if (is_valid_header == 1)
+	if (is_valid_header)
 	{
 		printf("Invalid BMP file!\n");
 		return NULL;
@@ -150,7 +150,7 @@ readImage(FILE *fp, int height, int width)
 //-Postcondition: it is the caller's responsibility to free the memory
 //  for the error message
 //-Return: true if and only if the operation succeeded
-bool
+int
 write_bmp(FILE *fp, struct Image *image)
 {
 	// write header
@@ -175,9 +175,9 @@ write_bmp(FILE *fp, struct Image *image)
 	if (num_read == 1)
 	{
 		printf("Cannot write image!\n");
-		return false;
+		return 0;
 	}
-	return true;
+	return 0;
 }
 
 // create a new image containing the cropped portion of the given image
@@ -258,7 +258,7 @@ freeImage(struct Image *image)
 
 // test if the BMPHeader is consistent with itself and the already open image
 // file return: true if and only if the given BMPHeader is valid
-bool
+int
 check_header(struct BITMAP_header *bipmap_header, struct DIB_header *dib_header,
 			 FILE *fp)
 {
