@@ -50,32 +50,32 @@ struct Image *
 readImage(FILE *fp, int height, int width);
 
 struct Image *
-create_bmp(struct Image *image, int x, int y, int w, int h);
+createBmp(struct Image *image, int x, int y, int w, int h);
 
 int
-check_header(struct BITMAP_header *bmp_header, struct DIB_header *dib_header,
+checkHeader(struct BITMAP_header *bmp_header, struct DIB_header *dib_header,
 			 FILE *fp);
 
 void
 freeImage(struct Image *image);
 
 long
-_get_file_size(FILE *fp);
+_getFileSize(FILE *fp);
 
 int
-_get_image_size_bytes(struct DIB_header *dib_header);
+_getImageSizeBytes(struct DIB_header *dib_header);
 
 int
-_get_image_row_size_bytes(struct DIB_header *dib_header);
+_getImageRowSizeBytes(struct DIB_header *dib_header);
 
 int
-_get_bytes_per_pixel(struct DIB_header *dib_header);
+_getBytesPerPixel(struct DIB_header *dib_header);
 
 int
-_get_padding(struct DIB_header *dib_header);
+_getPadding(struct DIB_header *dib_header);
 
 int
-_get_position_x_row(int x, struct DIB_header *dib_header);
+_getPositionXRow(int x, struct DIB_header *dib_header);
 
 // Read a BMP image from an already open file.
 //-Postcondition: it is the caller's responsibility to free the memory
@@ -108,7 +108,7 @@ readImage(FILE *fp, int height, int width)
 	}
 	// check header
 	int is_valid_header =
-		check_header(&image->bitmap_header, &image->dib_header, fp);
+		checkHeader(&image->bitmap_header, &image->dib_header, fp);
 	if (is_valid_header)
 	{
 		printf("Invalid BMP file!\n");
@@ -190,7 +190,7 @@ write_bmp(FILE *fp, struct Image *image)
 //     for the error message and the returned image
 //-Return: the cropped image as a BMPImage on the heap
 struct Image *
-create_bmp(struct Image *image, int x, int y, int w, int h)
+createBmp(struct Image *image, int x, int y, int w, int h)
 {
 	struct Image *new_image = malloc(sizeof(*new_image));
 	// check size of cropped image is less or equal than the size of original
@@ -207,7 +207,7 @@ create_bmp(struct Image *image, int x, int y, int w, int h)
 	new_image->dib_header.width_px = w;
 	new_image->dib_header.height_px = h;
 	new_image->dib_header.image_size_bytes =
-		_get_image_size_bytes(&new_image->dib_header);
+		_getImageSizeBytes(&new_image->dib_header);
 	new_image->bitmap_header.size =
 		BMP_HEADER_SIZE + new_image->dib_header.image_size_bytes;
 	// Allocate memory for image data
@@ -218,8 +218,8 @@ create_bmp(struct Image *image, int x, int y, int w, int h)
 		printf("Not enough memory!\n");
 		return NULL;
 	}
-	int position_y = y * _get_image_row_size_bytes(&image->dib_header);
-	int position_x_row = _get_position_x_row(x, &image->dib_header);
+	int position_y = y * _getImageRowSizeBytes(&image->dib_header);
+	int position_x_row = _getPositionXRow(x, &image->dib_header);
 	int new_index = 0;
 	// Iterate image's columns
 	for (int i = 0; i < h; i++)
@@ -237,14 +237,14 @@ create_bmp(struct Image *image, int x, int y, int w, int h)
 			}
 		}
 		// Add padding to new_image
-		int padding = _get_padding(&new_image->dib_header);
+		int padding = _getPadding(&new_image->dib_header);
 		for (int l = 0; l < padding; l++)
 		{
 			new_image->data[new_index] = 0x00;
 			new_index++;
 		}
-		position_y += _get_image_row_size_bytes(&image->dib_header);
-		position_x_row = _get_position_x_row(x, &image->dib_header);
+		position_y += _getImageRowSizeBytes(&image->dib_header);
+		position_x_row = _getPositionXRow(x, &image->dib_header);
 	}
 	return new_image;
 }
@@ -259,7 +259,7 @@ freeImage(struct Image *image)
 // test if the BMPHeader is consistent with itself and the already open image
 // file return: true if and only if the given BMPHeader is valid
 int
-check_header(struct BITMAP_header *bipmap_header, struct DIB_header *dib_header,
+checkHeader(struct BITMAP_header *bipmap_header, struct DIB_header *dib_header,
 			 FILE *fp)
 {
 	// A header is valid if:
@@ -272,8 +272,8 @@ check_header(struct BITMAP_header *bipmap_header, struct DIB_header *dib_header,
 	// fields are correct in relation to the bits,
 	//   width,and height fields and in relation to the file size
 	return bipmap_header->type == MAGIC_VALUE &&
-		   bipmap_header->size == _get_file_size(fp) &&
-		   dib_header->image_size_bytes == _get_image_size_bytes(dib_header) &&
+		   bipmap_header->size == _getFileSize(fp) &&
+		   dib_header->image_size_bytes == _getImageSizeBytes(dib_header) &&
 		   bipmap_header->offset == BMP_HEADER_SIZE &&
 		   dib_header->dib_header_size == DIB_HEADER_SIZE &&
 		   dib_header->num_planes == NUM_PLANE &&
@@ -285,7 +285,7 @@ check_header(struct BITMAP_header *bipmap_header, struct DIB_header *dib_header,
 
 // return the size of the file
 long
-_get_file_size(FILE *fp)
+_getFileSize(FILE *fp)
 {
 	// get current file position
 	long current_position = ftell(fp);
@@ -314,42 +314,42 @@ _get_file_size(FILE *fp)
 
 // return the size of the image in bytes
 int
-_get_image_size_bytes(struct DIB_header *dib_header)
+_getImageSizeBytes(struct DIB_header *dib_header)
 {
-	return _get_image_row_size_bytes(dib_header) * dib_header->height_px;
+	return _getImageRowSizeBytes(dib_header) * dib_header->height_px;
 }
 
 // return the size of an image row in bytes
 //-precondition: the header must have the width of the image in pixels
 int
-_get_image_row_size_bytes(struct DIB_header *dib_header)
+_getImageRowSizeBytes(struct DIB_header *dib_header)
 {
 	int bytes_per_row_without_padding =
-		dib_header->width_px * _get_bytes_per_pixel(dib_header);
-	return bytes_per_row_without_padding + _get_padding(dib_header);
+		dib_header->width_px * _getBytesPerPixel(dib_header);
+	return bytes_per_row_without_padding + _getPadding(dib_header);
 }
 
 // return size of padding in bytes
 int
-_get_padding(struct DIB_header *dib_header)
+_getPadding(struct DIB_header *dib_header)
 {
-	return (4 - (dib_header->width_px * _get_bytes_per_pixel(dib_header)) % 4) %
+	return (4 - (dib_header->width_px * _getBytesPerPixel(dib_header)) % 4) %
 		   4;
 }
 
 // return the number of bytes per pixel
 //-precondition: the header must have the width of bits per pixel
 int
-_get_bytes_per_pixel(struct DIB_header *dib_header)
+_getBytesPerPixel(struct DIB_header *dib_header)
 {
 	return dib_header->bits_per_pixel / BITS_PER_BYTE;
 }
 
 // return the position of the pixel x from the beginning of a row
 int
-_get_position_x_row(int x, struct DIB_header *dib_header)
+_getPositionXRow(int x, struct DIB_header *dib_header)
 {
-	return x * _get_bytes_per_pixel(dib_header);
+	return x * _getBytesPerPixel(dib_header);
 }
 
 int
@@ -417,31 +417,31 @@ const char *help_msg =
 	"  -h(--help)   Show help message (this text) and exit\n";
 
 void
-print_usage(const char *progname)
+printUsage(const char *progname)
 {
 	fprintf(stderr, usage_msg, progname, progname, progname);
 }
 
 void
-print_help(const char *progname)
+printHelp(const char *progname)
 {
-	print_usage(progname);
+	printUsage(progname);
 	fprintf(stderr, "\n%s", help_msg);
 }
 
 void
-bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
+bmpRld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 		uint8_t *img)
 {}
 
 // Vergleichsimplementierung
 void
-bmp_rld_v1(const uint8_t *rle_data, size_t len, size_t width, size_t height,
+bmpRld_v1(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 		   uint8_t *img)
 {}
 
 void
-bmp_rld_siyao(const uint8_t *rle_data, size_t len, size_t width, size_t height,
+bmpRld_siyao(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			  uint8_t *img)
 {
 	uint8_t counter = 0;
@@ -477,7 +477,7 @@ bmp_rld_siyao(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 }
 
 void
-run_test()
+runTest()
 {
 	// black 64, red 65,green 66,blue 67, white 68
 	uint8_t rle_data[] = {1, 64, 1, 65, 2, 66, 0, 0, 2, 67, 1, 68, 1, 64, 0, 0,
@@ -487,7 +487,7 @@ run_test()
 	size_t image_size = width * height;
 	uint8_t *img = (uint8_t *)malloc(image_size);
 
-	bmp_rld_siyao(rle_data, sizeof(rle_data), width, height, img);
+	bmpRld_siyao(rle_data, sizeof(rle_data), width, height, img);
 	// expected img
 	//  64,65,66,66
 	//  67,67,68,64
@@ -506,7 +506,7 @@ performance()
 {}
 
 int
-run_performance_tests()
+runPerformanceTests()
 {}
 
 int
@@ -545,7 +545,7 @@ main()
 //			if (imp < 0 || imp > 4)
 //			{
 //				fprintf(stderr, "Invalid Option!\n");
-//				print_usage(progname);
+//				printUsage(progname);
 //				return EXIT_FAILURE;
 //			}
 //			implementation = imp;
@@ -562,7 +562,7 @@ main()
 //				else
 //				{
 //					fprintf(stderr, "Invalid repetitions!\n");
-//					print_usage(progname);
+//					printUsage(progname);
 //					return EXIT_FAILURE;
 //				}
 //			}
@@ -571,13 +571,13 @@ main()
 //			output = optarg;
 //			break;
 //		case 'h':
-//			print_help(progname);
+//			printHelp(progname);
 //			return 0;
 //		case 't':
-//			run_test();
+//			runTest();
 //			break;
 //		default:
-//			print_usage(progname);
+//			printUsage(progname);
 //			return EXIT_FAILURE;
 //		}
 //	}
@@ -589,7 +589,7 @@ main()
 //	else
 //	{
 //		printf("Input file name is missing.\n");
-//		print_usage(progname);
+//		printUsage(progname);
 //		return EXIT_FAILURE;
 //	}
 //
@@ -599,7 +599,7 @@ main()
 //		if (!output_file)
 //		{
 //			fprintf(stderr, "Opening output file failed!\n");
-//			print_usage(progname);
+//			printUsage(progname);
 //			return EXIT_FAILURE;
 //		}
 //		fclose(output_file);

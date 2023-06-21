@@ -17,7 +17,8 @@ The names are placeholders. The bullet points describe the headers role.
 
 (Other than .clang-format)
 
-- camelCase function names
+- camelCase for: function, variables
+- PascalCase for: struct, union
 - All code english
 - Comments should be actual sentences.
 - Comments should be above code, not to the right or below:
