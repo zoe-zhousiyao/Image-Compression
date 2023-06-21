@@ -13,3 +13,23 @@ The names are placeholders. The bullet points describe the headers role.
 - bmpheaders: contain the structs of bmp header  
 	also move functions regarding metadata (ex.: img dimensions) here
 
+## Codestyle (WIP)
+
+(Other than .clang-format)
+
+- camelCase function names
+- All code english
+- Comments should be actual sentences.
+- Comments should be above code, to the right or below:
+	```c
+	// This is neat.
+	int i;
+	int j; // This can be problematic in long lines.
+	```
+- (if necessary) Function explanations in multiline comments:
+	```c
+	/*
+	Return struct image, or null if idk example.
+	 */
+
+	```
