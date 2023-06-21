@@ -9,4 +9,4 @@ rle8: main.c
 
 .PHONY: clean
 clean:
-	rm debug_rle8 rle8
+	rm rle8
