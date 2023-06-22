@@ -1,10 +1,12 @@
 # Current plan
 
+Before submission: search (case insensitive) 'todo' in all `.c` / `.h` files.
+
 ## Todo's
 
-(list high priority stuff here, delete when done)
+List high priority stuff here, delete when done.
 
-- single style of function names (all camelCase)
+- Single style of function names (all camelCase)
 
 ## Headers
 
@@ -12,6 +14,7 @@ The names are placeholders. The bullet points describe the headers role.
 
 - bmpheaders: contain the structs of bmp header  
 	also move functions regarding metadata (ex.: img dimensions) here
+- cli: used to parse and validate arguments
 
 ## Codestyle (WIP)
 
