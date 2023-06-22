@@ -1,3 +1,11 @@
+# Implementations
 Implementierung/rle8
-0204_student
+Implementierung/debug_rle8
+
+# Images
+0204_student/
+
+# IDE, editor, ...
 CMakeLists.txt
+.vscode/
+.idea/

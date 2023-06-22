@@ -31,6 +31,6 @@ The names are placeholders. The bullet points describe the headers role.
 	```c
 	/*
 	Return struct image, or null if idk example.
-	 */
+	*/
 
 	```
