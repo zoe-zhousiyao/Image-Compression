@@ -1,3 +1,6 @@
+/* Contains bitmap data structures and functions to read / write bmp files.
+ */
+
 #ifndef BITMAP_H
 #define BITMAP_H
 
