@@ -5,7 +5,10 @@
 #ifndef CLI_H
 #define CLI_H
 
+#include "versions.h"
+
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 
 /* Contains parsed cmd line args and possible error information.
@@ -21,19 +24,26 @@ struct Settings {
 	// path, but when used again not valid anymore.
 	FILE *fileOut;
 
-	// -V; defaults to 0 (main implementation).
-	int version;
+	// Version to run.
+	enum AvailableVersions version;
 
-	// -B; defaults to false, 1.
+	// -B; defaults to: false, 1.
 	bool benchmark;
-	int repitions;
+	uint32_t repetions;
 
 	// -h, --help
 	bool help;
 
-	// Output string, when set program should probably print and terminate:
-	// msg != NULL && !help => error; msg != NULL && help => no error
-	char *msg;
+	// Output string and error indicator. We use use than just `--help` which
+	// may return a message without failing.
+	bool error;
+	const char *msg;
 };
+
+// todo: decide if just return pointer (or make struct static?)
+/* Load settings.
+ */
+struct Settings
+parseArgs(int argc, char **argv);
 
 #endif /* CLI_H */
