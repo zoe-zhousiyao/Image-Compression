@@ -7,6 +7,7 @@ Before submission: search (case insensitive) 'todo' in all `.c` / `.h` files.
 List high priority stuff here, delete when done.
 
 - Single style of function names (all camelCase)
+- MAYBE: move Makefile to project root?
 
 ## Headers
 
