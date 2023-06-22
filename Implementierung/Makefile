@@ -7,7 +7,7 @@ SOURCES = main.c cli.c bitmap.c
 all: rle8 debug_rle8
 
 rle8: main.c cli.c
-	$(CC) $(CFLAGS) -O3 -o $@ $(SOURCES)
+	$(CC) $(CFLAGS) -O3 -D NDEBUG -o $@ $(SOURCES)
 
 debug_rle8: main.c cli.c
 	$(CC) $(CFLAGS) -O0 -g -o $@ $(SOURCES)
