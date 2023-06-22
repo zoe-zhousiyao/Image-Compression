@@ -512,6 +512,8 @@ runPerformanceTests()
 int
 main()
 {
+	assertSanity(); // Helper; if (NDEBUG): function has emtpy body.
+
 	openbmpfile();
 	return 0;
 }
