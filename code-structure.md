@@ -7,7 +7,8 @@ Before submission: search (case insensitive) 'todo' in all `.c` / `.h` files.
 List high priority stuff here, delete when done.
 
 - Single style of function names (all camelCase)
-- MAYBE: move Makefile to project root?
+- MAYBE: move Makefile to project root? -> also add `out/`; we currently
+	recompile everything every time.
 
 ## Headers
 
@@ -25,16 +26,24 @@ The names are placeholders. The bullet points describe the headers role.
 - PascalCase for: struct, union
 - All code english
 - Comments should be actual sentences.
-- Comments should be above code, not to the right or below:
+- Comments should be above code, not to the right or below
+	(exceptions may apply, usually declarations):
 	```c
-	// This is neat.
-	int i;
-	int j; // This can be problematic in long lines.
+	// Iterate all ... (idk, example)
+	for () {...}
+	for () {...} // This can be problematic in long lines.
+
+	enum Version {
+		V0, // This can be helpful.
+		V1,
+	};
 	```
 - (if necessary) Function explanations in multiline comments:
 	```c
 	/*
-	Return struct image, or null if idk example.
+	Return struct image, or null if ... (idk, example)
 	*/
-
 	```
+- Use types with strictly defined bit sizes (no int, long...;
+	only int32_t, uint...)  
+	generally: strictly defined over implementation defined
