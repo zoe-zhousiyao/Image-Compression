@@ -35,7 +35,6 @@ runTests(void)
 #include <stdint.h>
 #include <stdio.h>
 
-// todo: test if function gets defined correctly.
 /* Collection of sanity checks that don't make sense to move into other methods.
  */
 void
