@@ -1,7 +1,3 @@
-# Implementations
-Implementierung/rle8
-Implementierung/debug_rle8
-
 # Images
 0204_student/
 
@@ -9,3 +5,7 @@ Implementierung/debug_rle8
 CMakeLists.txt
 .vscode/
 .idea/
+
+# Generated files
+out/*
+!out/.gitkeep
