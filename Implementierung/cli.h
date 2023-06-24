@@ -29,18 +29,20 @@ struct Settings {
 
 	// -B; defaults to: false, 1.
 	bool benchmark;
-	uint32_t repetions;
+	uint32_t repetitions;
 
 	// -h, --help
 	bool help;
 
-	// Output string and error indicator. We use use than just `--help` which
-	// may return a message without failing.
-	bool error;
-	const char *msg;
+	// Run tests (algorithms for correctness, not unittests).
+	bool test;
+
+	// Output is handled locally. This indicates to caller if (and how) program
+	// should exit.
+	bool exit;
+	int exitCode;
 };
 
-// todo: decide if just return pointer (or make struct static?)
 /* Load settings.
  */
 struct Settings
