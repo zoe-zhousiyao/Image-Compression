@@ -1,2 +1,11 @@
-Implementierung/rle8
-0204_student
+# Images
+0204_student/
+
+# IDE, editor, ...
+CMakeLists.txt
+.vscode/
+.idea/
+
+# Generated files
+out/*
+!out/.gitkeep
