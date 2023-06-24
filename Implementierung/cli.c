@@ -5,6 +5,7 @@
 #include <getopt.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 void
 fprintUsage(FILE *f, const char *progName)
@@ -20,17 +21,19 @@ fprintUsage(FILE *f, const char *progName)
 "  <path>  File to decode (rle8 bitmap)\n\n"
 "Options:\n"
 "  -h, --help                   Print this message.\n"
-"  -V, --version <?uint64_t>    Choose algorithm, default 0; see available: `-l`.\n"
+"  -V, --version <uint64_t>     Choose algorithm; see available: `-l`.\n"
 "  -B, --benchmark <?uint64_t>  Measure execution time of algorithm, argument\n"
-"                               describes number of repetitions, default 1.\n"
+"                               describes number of repetitions.\n"
 "  -o, --output <path>          Create uncompressed bmp file at `path`. Fails if\n"
 "                               file already exists.\n"
 "  -t, --test                   Test algorithms for correctness.\n"
 "  -l, --list                   List available implementations.\n\n"
-"Other:\n"
-"  <type>  describes a required argument of `type`\n"
-"  <?type> describes an optional argument of `type`\n"
+"Notes:\n"
+"  <type>  describes a required argument of <type>\n"
+"  <?type> describes an optional argument of <type>. If it can't be parsed to\n"
+"          <type>, the default value will be used.\n"
 "  Argument can / needs to be applied to both short and long flag.\n"
+"  When an argument is not matched to an option, begin parsing positional args.\n"
 ;
 	// clang-format on
 	fprintf(f, msg, progName);
@@ -48,91 +51,126 @@ parseArgs(int argc, char **argv)
 
 	char *progName = argv[0];
 
-	// getopt style from here: https://stackoverflow.com/a/7489237/12446997
-	// or here: man getopt_long -> EXAMPLES
-	static struct option longOpts[] = {
-		// Required: --help & -h, -V, -B, -o
-		{"help", no_argument, NULL, 'h'},
-		{"version", required_argument, NULL, 'V'},
-		{"benchmark", optional_argument, NULL, 'B'},
-		{"output", required_argument, NULL, 'o'},
+	// FIXME: tutor schreiben: in aufgabenstellung: `-V<Zahl>` vs `-V 0`
+	// (space?)
 
-		// Additional: --test & -t, --list & -l
-		// We use this to test our algorithms for correctness.
-		{"test", no_argument, NULL, 't'},
-		// List all available versions (and descriptions), see versions.h
-		{"list", no_argument, NULL, 'l'},
-		// todo: if time allows: estimate remaining time (when benchmarking)
-		// average time per run * remaining runs (write after first few runs)
-
-		// 0 terminate array.
-		{NULL, 0, NULL, 0}};
-
-	int opt = 0;
-	// todo: check for list/l in getopt_long and switch statement
-	while ((opt = getopt_long(argc, argv, "hV:B:o:tl", longOpts, NULL)) != -1)
+	int index = 1;
+	// Required: --help & -h, -V, -B, -o
+	// Ours: long versions for all required, --test -t, --list -l
+	for (; index < argc; index++)
 	{
-		// todo: meint aufgabenbeschreibung <Zahl> = int oder uint?
-		switch (opt)
+		if (strcmp(argv[index], "--help") == 0 ||
+			strcmp(argv[index], "-h") == 0)
 		{
-		case 'h': {
-			// todo: test
+			// no argument
 			fprintUsage(stdout, progName);
 			settings.exit = true;
 			settings.exitCode = EXIT_SUCCESS;
 			return settings;
 		}
-		case 'V': {
-			// todo: test
-			uint64_t v = strtoull(optarg, NULL, 10);
-			if (v >= __E_VERSION_length)
+		else if (strcmp(argv[index], "--version") == 0 ||
+				 strcmp(argv[index], "-V") == 0)
+		{
+			// required argument
+			index++;
+			if (index >= argc)
 			{
-				assert(0 <= (uint64_t)__E_VERSION_length - 1);
-				fprintf(stderr, "Bad value. Use 0 <= <num> <= %llu.",
-						(uint64_t)__E_VERSION_length - 1);
+				fprintf(stderr, "Missing required argument: -V <uint64_t>\n");
+				settings.exit = true;
+				settings.exitCode = EXIT_FAILURE;
+				return settings;
+			}
+
+			char *endptr = NULL;
+			uint64_t v = strtoull(argv[index], &endptr, 10);
+			if (v == 0 && argv[index] == endptr)
+			{
+				fprintf(stderr, "Could not parse -V <uint64_t>: `%s`\n",
+						argv[index]);
+				settings.exit = true;
+				settings.exitCode = EXIT_FAILURE;
+				return settings;
+			}
+
+			if (v >= (uint64_t)__E_VERSION_length)
+			{
+				fprintf(
+					stderr,
+					"Version -V %llu doesn't exist. Use 0 <= <num> <= %llu.\n",
+					v, (uint64_t)__E_VERSION_length - 1);
 				settings.exit = true;
 				settings.exitCode = EXIT_FAILURE;
 				return settings;
 			}
 			settings.version = (enum AvailableVersions)v;
 		}
-		break;
-		case 'B': {
-			// todo: test
+		else if (strcmp(argv[index], "--benchmark") == 0 ||
+				 strcmp(argv[index], "-B") == 0)
+		{
+			/* optional argument
+			 * If next argument can be read as a number by strotoull, it will be
+			 * used for -B. If the following argument can be read as a number
+			 * but isn't supposed to, user has to specify default value: -B 1
+			 */
 			settings.benchmark = true;
-			if (optarg != NULL)
+
+			if (index + 1 >= argc)
 			{
-				settings.repetitions = strtoull(optarg, NULL, 10);
+				continue;
 			}
-			// todo: check benchmarks where warning should be
-			if (settings.repetitions > 100)
+
+			// Assume -B has an argument.
+			index++;
+			char *endptr = NULL;
+			settings.repetitions = strtoull(argv[index], &endptr, 10);
+			if (settings.repetitions == 0 && argv[index] == endptr)
 			{
-				printf("Warning: high number of repititions might take a long "
-					   "time to execute.\n");
+				// -B doesn't have an argument.
+				index--;
+				settings.repetitions = 1;
+				continue;
+			}
+
+			if (settings.repetitions == 0)
+			{
+				printf("0 repetitions, stopping execution.\n");
+				settings.exit = true;
+				settings.exitCode = EXIT_SUCCESS;
+				return settings;
 			}
 		}
-		break;
-		case 'o': {
-			// todo: test
-			// todo: fail if exists or just overwrite? currently: fail if exists
-			settings.fileOut = fopen(optarg, "wbx");
+		else if (strcmp(argv[index], "--output") == 0 ||
+				 strcmp(argv[index], "-o") == 0)
+		{
+			// required argument
+			index++;
+			if (index >= argc)
+			{
+				fprintf(stderr, "Missing required argument: -o <path>\n");
+				settings.exit = true;
+				settings.exitCode = EXIT_FAILURE;
+				return settings;
+			}
+
+			settings.fileOut = fopen(argv[index], "wbx");
 			if (!settings.fileOut)
 			{
-				assert(optarg != NULL);
-				fprintf(stderr, "Could not create file %s\n", optarg);
+				fprintf(stderr, "Could not create file `%s`\n", argv[index]);
 				settings.exit = true;
 				settings.exitCode = EXIT_FAILURE;
 				return settings;
 			}
 		}
-		break;
-		case 't': {
-			// todo: test
+		else if (strcmp(argv[index], "--test") == 0 ||
+				 strcmp(argv[index], "-t") == 0)
+		{
+			// no argument
 			settings.test = true;
 		}
-		break;
-		case 'l': {
-			// todo: test
+		else if (strcmp(argv[index], "--list") == 0 ||
+				 strcmp(argv[index], "-l") == 0)
+		{
+			// no argument
 			const struct VersionDescription *versions = getVersions();
 			for (uint64_t i = 0; i < __E_VERSION_length; i++)
 			{
@@ -142,49 +180,44 @@ parseArgs(int argc, char **argv)
 			settings.exitCode = EXIT_SUCCESS;
 			return settings;
 		}
-		default: {
-			// todo: test
-			fprintUsage(stderr, progName);
-			settings.exit = true;
-			settings.exitCode = EXIT_FAILURE;
-			return settings;
-		}
+		else
+		{
+			// Unknown option: assume positional argument begins and exit loop.
+			break;
 		}
 	}
-	opt = optind;
 
-	// todo: test positional argument
-	if (opt >= argc)
+	if (index >= argc)
 	{
-		fprintf(stderr, "Couldn't find input file (final argument <path>).\n");
+		fprintf(stderr, "Missing positional argument.\n");
 		settings.exit = true;
 		settings.exitCode = EXIT_FAILURE;
 		return settings;
 	}
 
-	settings.fileIn = fopen(argv[opt], "rb");
+	settings.fileIn = fopen(argv[index], "rb");
 	if (!settings.fileIn)
 	{
-		fprintf(stderr, "Couldn't open input file %s\n", argv[opt]);
+		fprintf(stderr, "Couldn't open input file `%s`\n", argv[index]);
 		settings.exit = true;
 		settings.exitCode = EXIT_FAILURE;
 		return settings;
 	}
-	opt++;
 
-	if (opt >= argc)
+	index++;
+	if (index < argc)
 	{
-		// todo: should this go to stderr?
-		printf("Ignoring surplus arguments:\n");
-		while (opt < argc)
+		printf("Ignoring surplus positional arguments:\n");
+		while (index < argc)
 		{
-			printf("%s", argv[opt]);
-			opt++;
-			if (opt < argc)
+			printf("`%s`", argv[index]);
+			index++;
+			if (index < argc)
 			{
 				printf(" ");
 			}
 		}
+		printf("\n");
 	}
 
 	return settings;

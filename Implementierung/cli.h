@@ -19,7 +19,7 @@ struct Settings {
 	// path, but when used again not valid anymore.
 	FILE *fileIn;
 
-	// Opened in "wb".
+	// Opened in "wbx".
 	// Keeping file opened may prevent error (implementation defined): validate
 	// path, but when used again not valid anymore.
 	FILE *fileOut;
@@ -29,7 +29,7 @@ struct Settings {
 
 	// -B; defaults to: false, 1.
 	bool benchmark;
-	uint32_t repetitions;
+	uint64_t repetitions;
 
 	// -h, --help
 	bool help;
