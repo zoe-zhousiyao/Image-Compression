@@ -6,17 +6,15 @@ Before submission: search (case insensitive) 'todo' in all `.c` / `.h` files.
 
 List high priority stuff here, delete when done.
 
-- Single style of function names (all camelCase)
-- MAYBE: move Makefile to project root? -> also add `out/`; we currently
-	recompile everything every time.
-
 ## Headers
 
 The names are placeholders. The bullet points describe the headers role.
 
-- bmpheaders: contain the structs of bmp header  
+- bitmap: contain the structs of bmp header  
 	also move functions regarding metadata (ex.: img dimensions) here
 - cli: used to parse and validate arguments
+- otherAsserts: executes tests
+- versions: single point of lookup for all available versions and how the differ
 
 ## Codestyle (WIP)
 
