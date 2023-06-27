@@ -1,13 +1,14 @@
 % Diese Zeile bitte -nicht- aendern.
 \documentclass[course=erap]{aspdoc}
-
+\usepackage{graphicx}
+\usepackage{verbatim}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% TODO: Ersetzen Sie in den folgenden Zeilen die entsprechenden -Texte-
 %% mit den richtigen Werten.
-\newcommand{\theGroup}{IhreGruppennummer} % Beispiel: 42
-\newcommand{\theNumber}{IhreProjektnummer} % Beispiel: A123
-\author{Vorname1 Nachname1 \and Vorname2 Nachname2 \and Vorname3 Nachname3}
-\date{AktuellesSemester} % Beispiel: Wintersemester 2019/20
+\newcommand{\theGroup}{114} % Beispiel: 42
+\newcommand{\theNumber}{A204} % Beispiel: A123
+\author{Daniel Zuncke \and Siyao Zhou \and Siyan Chen}
+\date{Sommersemester 2023} % Beispiel: Wintersemester 2019/20
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % Diese Zeile bitte -nicht- aendern.
@@ -17,16 +18,40 @@
 \maketitle
 
 \section{Einleitung}
+In der heutigen Zeit spielt die Bildverarbeitung eine große Rolle.
+Die Kompression und Dekompression
+von Bildern ist eine wichtige Technologie in der Bildverarbeitung und spielt eine entscheidende Rolle bei der digitalen Bildverarbeitung, Speicherung, Übertragung und Anzeige.
+\\Bild-Dekompression ist der Prozess, bei dem die komprimierten Bilddaten in die ursprünglichen Bilddaten zurückgewandelt werden.
+\\Unser Projekt zielt darauf ab, mit der Programmiersprache C BMP-Bilder zu dekomprimieren, die mit dem RLE-Algorithmus komprimiert wurden.
+\\Die Hauptaufgaben dieses Projekts sind wie folgt:
+\begin{itemize}
+    \item Einlesen einer BMP-Datei, um Bilddaten und Metadaten zu erhalten.
+    \item Übergabe der erhaltenen Bilddaten und Metadaten an eine C-Funktion zur Verarbeitung.
+    \item Entkomprimierung der Bilddaten unter Verwendung des RLE-Algorithmus, um unkomprimierte Bilddaten zu erhalten.
+    \item Erstellung einer neuen BMP-Datei und Schreiben der unkomprimierten Bilddaten und Metadaten in diese.
+\end{itemize}
+Im Folgenden zeigen wir, wie das Dekompression von 8rle BMP funktionieren und erklären die Funktionsweise vom RLE-Algorithmus. Dabei gehen wir auf das BMP-Dateiformat ein. Zum Vergleichen unseres Assembly-Codes haben wir eine naive Implementierung in C-Code, sowie eine optimierte Version, die dem Assembly Algorithmus gleicht, genommen. In der Performanzanalyse werden diese Lösungsansätze miteinander verglichen und ausgewertet.
+Abschließend geben wir eine Zusammenfassung unserer Ergebnisse an.
 
 
 \section{Lösungsansatz}
+\subsection{BMP-Grafiken}
 
+\subsection{Run-Length-Encoding}
 
+\subsection{C-Impementierung}
 % TODO: Je nach Aufgabenstellung einen der Begriffe wählen
 \section{Korrektheit/Genauigkeit}
 
 
 \section{Performanzanalyse}
+
+    \begin{figure}[!ht]
+        \centering  \includegraphics[width=0.3\textwidth]{BMP5.jpg}
+        \caption{abbildung1}
+        \label{fig:enter-label}
+    \end{figure}
+
 
 
 \section{Zusammenfassung und Ausblick}
