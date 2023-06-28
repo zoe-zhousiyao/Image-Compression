@@ -28,6 +28,7 @@ runTests(void)
 {}
 #else
 
+#include "bitmap.h"
 #include "versions.h"
 
 #include <assert.h>
@@ -44,10 +45,42 @@ assertSanity(void)
 	assert((int64_t)__E_VERSION_length > 0);
 }
 
+/* Although we tried to make the program not be dependent on the order of fields
+ * in RGBQuad, we might've missed something some place. Check that RGBQuad field
+ * order is the same as described in microsoft documentation (blue, green, red,
+ * reserved)
+ * https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-rgbquad
+ */
+void
+fieldOrderRGBQuad(void)
+{
+	union u {
+		struct RGBQuad color;
+		uint8_t arr[4];
+	};
+	union u helper;
+
+	uint8_t blue = 0;
+	uint8_t green = 1;
+	uint8_t red = 2;
+	uint8_t reserved = 4;
+
+	helper.color.blue = blue;
+	helper.color.green = green;
+	helper.color.red = red;
+	helper.color.reserved = reserved;
+
+	assert(helper.arr[0] == blue);
+	assert(helper.arr[1] == green);
+	assert(helper.arr[2] == red);
+	assert(helper.arr[3] == reserved);
+}
+
 void
 runTests(void)
 {
 	assertSanity();
+	fieldOrderRGBQuad();
 }
 
 #endif
