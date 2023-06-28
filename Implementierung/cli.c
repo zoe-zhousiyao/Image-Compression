@@ -51,9 +51,6 @@ parseArgs(int argc, char **argv)
 
 	char *progName = argv[0];
 
-	// FIXME: tutor schreiben: in aufgabenstellung: `-V<Zahl>` vs `-V 0`
-	// (space?)
-
 	int index = 1;
 	// Required: --help & -h, -V, -B, -o
 	// Ours: long versions for all required, --test -t, --list -l
