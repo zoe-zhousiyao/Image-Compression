@@ -1,2 +1,369 @@
 #include "bitmap.h"
 
+#include <assert.h>
+#include <stdbool.h>
+#include <stdlib.h>
+
+/* todo: search code for multiple occurences of similar structs and move this
+ * into a utils header if it seems helpful.
+ * Keep all bit widths for this reason (parsing headers only needs a few of
+ * them).
+ */
+/* Values are undefined should `null = true`.
+ */
+struct Nullable {
+	bool null;
+	union {
+		uint8_t unsigned8;
+		int8_t signed8;
+		uint16_t unsigned16;
+		int16_t signed16;
+		uint32_t unsigned32;
+		int32_t signed32;
+		uint64_t unsigned64;
+		int64_t signed64;
+	};
+};
+
+/* Reads n bytes in little endian from fp and writes into nullable value. If an
+ * error occurs, null is set to true, otherwise it's set to false.
+ */
+void
+readLittleEndian(FILE *fp, struct Nullable *nullable, uint8_t n)
+{
+	// todo: performance of this method is not important, do real check here
+	// too? These are checked and handled with if's in other places.
+	assert(fp != NULL);
+	assert(nullable != NULL);
+
+	assert(n > 0);
+	assert(n <= 8);
+
+	nullable->null = false;
+
+	// Our target platform is little endian, so this is a bit overkill.
+	unsigned char buf[8] = {0};
+	// Used to read 1 member of size n.
+	const size_t NMEMB = 1;
+	size_t read = fread(buf, n, NMEMB, fp);
+	if (read != NMEMB)
+	{
+		nullable->null = true;
+		return;
+	}
+
+	// Use unsigned 64 to prevent sign extension from buf[] value.
+	nullable->unsigned64 = 0;
+	for (uint8_t i = 0; i < n; i++)
+	{
+		nullable->unsigned64 += ((uint64_t)buf[i] << (8 * i));
+	}
+}
+
+// todo: test
+/* Use field names as in microsoft struct documentation in pascalCase, without
+ * version prefix (bfType -> type)
+ */
+void
+printErrorFileHeader(char *value)
+{
+	fprintf(stderr, "Could not read FileHeader: %s\n", value);
+}
+
+// todo: test
+/* Use field names as in microsoft struct documentation in pascalCase, without
+ * version prefix (biClrUsed, bV4ClrUsed, bV5ClrUsed -> clrUsed)
+ */
+void
+printErrorInfoHeader(char *value)
+{
+	fprintf(stderr, "Could not read InfoHeader: %s\n", value);
+}
+
+// todo: test
+/* Loads the color table into a malloc'd array and returns that array. Returns
+ * NULL if an error occurs and prints a message to stderr.
+ * fp can be at any position.
+ * fileHeaderSize should always be the same (see macro from bitmap.h).
+ * infoHeaderSize can depend on version and needs to be read from header.
+ */
+struct RGBQuad *
+loadColorTable(FILE *fp, uint32_t numColors, uint32_t fileHeaderSize,
+			   uint32_t infoHeaderSize)
+{
+	assert(fp != NULL);
+	assert(numColors <= 256);
+
+	struct RGBQuad *colors = malloc(sizeof(struct RGBQuad) * numColors);
+	if (colors == NULL)
+	{
+		fprintf(stderr, "Could not malloc array for color table.\n");
+		return NULL;
+	}
+
+	// fseek (fp, offset, whence) with `whence` == SEEK_SET
+	// -> move fp to offset from the beginning of the file
+	if (fseek(fp, fileHeaderSize + infoHeaderSize, SEEK_SET))
+	{
+		fprintf(stderr, "Could not move fp to beginning of color table.\n");
+		free(colors);
+		return NULL;
+	}
+
+	for (uint32_t i = 0; i < numColors; i++)
+	{
+		// Color in memory BGR0; reading into seperate buffer makes order of
+		// fields in struct RGBQuad irrelevant.
+		uint8_t buf[4] = {0};
+		if (fread(buf, 1, 4, fp) != 4)
+		{
+			fprintf(stderr, "Couldn't read color table entry %d\n", i);
+			free(colors);
+			return NULL;
+		}
+		if (buf[3] != 0)
+		{
+			fprintf(stderr,
+					"Reserved value in color table entry %d was not 0.\n", i);
+			free(colors);
+			return NULL;
+		}
+		colors[i].blue = buf[0];
+		colors[i].green = buf[1];
+		colors[i].red = buf[2];
+		colors[i].reserved = 0;
+	}
+
+	return colors;
+}
+
+// todo: test
+/* Loads the bitmap data into a malloc'd array and returns that array. Returns
+ * NULL if an error occurs and prints a message to stderr.
+ * fp can be at any position.
+ * offset is the position of the image data from the beginning of the file
+ * imageBytes is the number of bytes that need to be read
+ */
+uint8_t *
+loadBitmapData(FILE *fp, uint32_t offset, uint32_t imageBytes)
+{
+	// todo
+	assert(fp != NULL);
+
+	uint8_t *data = malloc(imageBytes);
+	if (data == NULL)
+	{
+		fprintf(stderr, "Could not malloc array for bitmap data.\n");
+		return NULL;
+	}
+
+	if (fseek(fp, offset, SEEK_SET))
+	{
+		fprintf(stderr, "Could not move fp to beginning of bitmap data.\n");
+		free(data);
+		return NULL;
+	}
+
+	// todo: check if rle data has byte alignment (-> stride)
+	if (fread(data, 1, imageBytes, fp) != imageBytes)
+	{
+		fprintf(stderr, "Couldn't read the expected number of bytes that make "
+						"up the bitmap data.\n");
+		free(data);
+		return NULL;
+	}
+
+	return data;
+}
+
+// todo: test
+// todo: make error messages more precise: from either cant read OR wrong value
+// to just the one that was wrong
+int
+loadImage(FILE *fp, struct Image *img)
+{
+	assert(fp != NULL);
+
+	// This may be an assert.
+	if (img->colorTable != NULL || img->data != NULL)
+	{
+		fprintf(stderr, "Badly formatted arguments.\n");
+		return 1;
+	}
+
+	struct Nullable nullable;
+
+	// Start of file.
+	assert(ftell(fp) == 0);
+
+	// Magic number. In memory as 0x42 0x4d (BM), but read as little endian.
+	const uint16_t MAGIC_NUMBER = 0x4d42; // 'M', 'B'
+	readLittleEndian(fp, &nullable, 2);
+	if (nullable.null || nullable.unsigned16 != MAGIC_NUMBER)
+	{
+		printErrorFileHeader("type OR it was not the expected magic number.");
+		return 1;
+	}
+	img->fileHeader.type = MAGIC_NUMBER;
+
+	// File header: size
+	readLittleEndian(fp, &nullable, 4);
+	if (nullable.null)
+	{
+		printErrorFileHeader("size");
+		return 1;
+	}
+	img->fileHeader.size = nullable.unsigned32;
+
+	// File header: reserved1,2; by standard they have to be 0.
+	readLittleEndian(fp, &nullable, 4); // 2 * uint16_t
+	if (nullable.null || nullable.unsigned32 != 0)
+	{
+		printErrorFileHeader("reserved1, reserved2 OR they were not 0.");
+		return 1;
+	}
+	img->fileHeader.reserved1 = 0;
+	img->fileHeader.reserved2 = 0;
+
+	// File header: offset
+	readLittleEndian(fp, &nullable, 4);
+	if (nullable.null)
+	{
+		printErrorFileHeader("offBits");
+		return 1;
+	}
+	img->fileHeader.offset = nullable.unsigned32;
+
+	// Total file header read.
+	assert(ftell(fp) == BMP_FILE_HEADER_PACKED_SIZE);
+
+	// Info header: size
+	readLittleEndian(fp, &nullable, 4);
+	if (nullable.null)
+	{
+		printErrorInfoHeader("size");
+		return 1;
+	}
+	img->infoHeader.size = nullable.unsigned32;
+
+	// Info header: widthPx
+	readLittleEndian(fp, &nullable, 4);
+	if (nullable.null)
+	{
+		printErrorInfoHeader("width");
+		return 1;
+	}
+	img->infoHeader.widthPx = nullable.signed32;
+
+	// Info header: heightPx
+	readLittleEndian(fp, &nullable, 4);
+	if (nullable.null)
+	{
+		printErrorInfoHeader("height");
+		return 1;
+	}
+	img->infoHeader.heightPx = nullable.signed32;
+
+	// Info header: planes
+	readLittleEndian(fp, &nullable, 2);
+	if (nullable.null || nullable.unsigned16 != 1)
+	{
+		printErrorInfoHeader("planes OR value was not 1");
+		return 1;
+	}
+	img->infoHeader.planes = nullable.unsigned16;
+
+	// Info header: bitsPerPixel
+	readLittleEndian(fp, &nullable, 2);
+	if (nullable.null || nullable.unsigned16 != 8)
+	{
+		printErrorInfoHeader(
+			"bitCount OR it was not 8. This program only works on rle8.");
+		return 1;
+	}
+	img->infoHeader.bitsPerPixel = nullable.unsigned16;
+
+	// Info header: compression
+	readLittleEndian(fp, &nullable, 4);
+	if (nullable.null || nullable.unsigned32 != (uint32_t)BI_RLE8)
+	{
+		printErrorInfoHeader(
+			"compression OR it was not "
+			"equal to BI_RLE8 (1). This program only works on rle8.");
+		return 1;
+	}
+	img->infoHeader.compression = nullable.unsigned32;
+
+	// Info header: imageSizeBytes
+	readLittleEndian(fp, &nullable, 4);
+	if (nullable.null)
+	{
+		printErrorInfoHeader("sizeImage");
+		return 1;
+	}
+	img->infoHeader.imageSizeBytes = nullable.unsigned32;
+
+	// Info header: xPixelsPerMeter
+	readLittleEndian(fp, &nullable, 4);
+	if (nullable.null)
+	{
+		printErrorInfoHeader("xPelsPerMeter");
+		return 1;
+	}
+	img->infoHeader.xPixelsPerMeter = nullable.signed32;
+
+	// Info header: yPixelsPerMeter
+	readLittleEndian(fp, &nullable, 4);
+	if (nullable.null)
+	{
+		printErrorInfoHeader("yPelsPerMeter");
+		return 1;
+	}
+	img->infoHeader.yPixelsPerMeter = nullable.signed32;
+
+	// Info header: numColors
+	readLittleEndian(fp, &nullable, 4);
+	if (nullable.null || nullable.unsigned32 > 256)
+	{
+		printErrorInfoHeader("clrUsed OR number is greater than 2^8 (256).");
+		return 1;
+	}
+	img->infoHeader.numColors =
+		nullable.unsigned32 == 0 ? 256 : nullable.unsigned32;
+
+	// Info header: numColorsImportant
+	readLittleEndian(fp, &nullable, 4);
+	if (nullable.null || nullable.unsigned32 > 256)
+	{
+		printErrorInfoHeader(
+			"clrImportant OR number is greater than 2^8 (256).");
+		return 1;
+	}
+	img->infoHeader.numColorsImportant =
+		nullable.unsigned32 == 0 ? 256 : nullable.unsigned32;
+
+	// Read file and info header.
+	assert(ftell(fp) ==
+		   BMP_FILE_HEADER_PACKED_SIZE + BMP_INFO_HEADER_PACKED_SIZE);
+
+	// Read color data.
+	img->colorTable =
+		loadColorTable(fp, img->infoHeader.numColors,
+					   BMP_FILE_HEADER_PACKED_SIZE, img->infoHeader.size);
+	if (img->colorTable == NULL)
+	{
+		return 1;
+	}
+
+	// Read the bitmap data.
+	img->data = loadBitmapData(fp, img->fileHeader.offset,
+							   img->infoHeader.imageSizeBytes);
+	if (img->data == NULL)
+	{
+		return 1;
+	}
+
+	// Load color table (Only used to build new file, doesn't get changed).
+	// Color table position =
+	return 0;
+}
