@@ -177,8 +177,6 @@ loadBitmapData(FILE *fp, uint32_t offset, uint32_t imageBytes)
 }
 
 // todo: test
-// todo: make error messages more precise: from either cant read OR wrong value
-// to just the one that was wrong
 int
 loadImage(FILE *fp, struct Image *img)
 {
@@ -199,9 +197,15 @@ loadImage(FILE *fp, struct Image *img)
 	// Magic number. In memory as 0x42 0x4d (BM), but read as little endian.
 	const uint16_t MAGIC_NUMBER = 0x4d42; // 'M', 'B'
 	readLittleEndian(fp, &nullable, 2);
-	if (nullable.null || nullable.unsigned16 != MAGIC_NUMBER)
+	if (nullable.null)
 	{
-		printErrorFileHeader("type OR it was not the expected magic number.");
+		printErrorFileHeader("type");
+		return 1;
+	}
+	if (nullable.unsigned16 != MAGIC_NUMBER)
+	{
+		fprintf(stderr, "Didn't find the expected magic number, might not be a "
+						"bmp file?\n");
 		return 1;
 	}
 	img->fileHeader.type = MAGIC_NUMBER;
@@ -217,9 +221,14 @@ loadImage(FILE *fp, struct Image *img)
 
 	// File header: reserved1,2; by standard they have to be 0.
 	readLittleEndian(fp, &nullable, 4); // 2 * uint16_t
-	if (nullable.null || nullable.unsigned32 != 0)
+	if (nullable.null)
 	{
-		printErrorFileHeader("reserved1, reserved2 OR they were not 0.");
+		printErrorFileHeader("reserved1 or reserved2");
+		return 1;
+	}
+	if (nullable.unsigned32 != 0)
+	{
+		fprintf(stderr, "Reserved values in file header were not 0.\n");
 		return 1;
 	}
 	img->fileHeader.reserved1 = 0;
@@ -266,30 +275,44 @@ loadImage(FILE *fp, struct Image *img)
 
 	// Info header: planes
 	readLittleEndian(fp, &nullable, 2);
-	if (nullable.null || nullable.unsigned16 != 1)
+	if (nullable.null)
 	{
-		printErrorInfoHeader("planes OR value was not 1");
+		printErrorInfoHeader("planes");
+		return 1;
+	}
+	if (nullable.unsigned16 != 1)
+	{
+		fprintf(stderr, "`Planes` in info header is not set to 1.\n");
 		return 1;
 	}
 	img->infoHeader.planes = nullable.unsigned16;
 
 	// Info header: bitsPerPixel
 	readLittleEndian(fp, &nullable, 2);
-	if (nullable.null || nullable.unsigned16 != 8)
+	if (nullable.null)
 	{
-		printErrorInfoHeader(
-			"bitCount OR it was not 8. This program only works on rle8.");
+		printErrorInfoHeader("bitCount");
+		return 1;
+	}
+	if (nullable.unsigned16 != 8)
+	{
+		fprintf(stderr, "Info header `bitCount` is not set to 8. This program "
+						"only works on rle8.\n");
 		return 1;
 	}
 	img->infoHeader.bitsPerPixel = nullable.unsigned16;
 
 	// Info header: compression
 	readLittleEndian(fp, &nullable, 4);
-	if (nullable.null || nullable.unsigned32 != (uint32_t)BI_RLE8)
+	if (nullable.null)
 	{
-		printErrorInfoHeader(
-			"compression OR it was not "
-			"equal to BI_RLE8 (1). This program only works on rle8.");
+		printErrorInfoHeader("compression");
+		return 1;
+	}
+	if (nullable.unsigned32 != (uint32_t)BI_RLE8)
+	{
+		fprintf(stderr, "Info header `compression` is not set to BI_RLE8 "
+						"(0x1). This program only works on rle8.\n");
 		return 1;
 	}
 	img->infoHeader.compression = nullable.unsigned32;
@@ -323,9 +346,17 @@ loadImage(FILE *fp, struct Image *img)
 
 	// Info header: numColors
 	readLittleEndian(fp, &nullable, 4);
-	if (nullable.null || nullable.unsigned32 > 256)
+	if (nullable.null)
 	{
-		printErrorInfoHeader("clrUsed OR number is greater than 2^8 (256).");
+		printErrorInfoHeader("clrUsed");
+		return 1;
+	}
+	if (nullable.unsigned32 > 256)
+	{
+		fprintf(
+			stderr,
+			"Info header `clrUsed` has to be within 0 <= .. <= 2^8. Is: %u\n",
+			nullable.unsigned32);
 		return 1;
 	}
 	img->infoHeader.numColors =
@@ -333,11 +364,19 @@ loadImage(FILE *fp, struct Image *img)
 
 	// Info header: numColorsImportant
 	readLittleEndian(fp, &nullable, 4);
-	if (nullable.null || nullable.unsigned32 > 256)
+	if (nullable.null)
 	{
-		printErrorInfoHeader(
-			"clrImportant OR number is greater than 2^8 (256).");
+		printErrorInfoHeader("clrImportant");
 		return 1;
+	}
+	if (nullable.unsigned32 > 256)
+	{
+		// todo?: strictly speaking this is not said in on microsofts
+		// description of the standard?
+		fprintf(stderr,
+				"Info header `clrImportant` has to be within 0 <= .. <= 2^8. "
+				"Is %u\n",
+				nullable.unsigned32);
 	}
 	img->infoHeader.numColorsImportant =
 		nullable.unsigned32 == 0 ? 256 : nullable.unsigned32;
