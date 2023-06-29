@@ -57,6 +57,9 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 
 	for (size_t dataPos = 0; dataPos < len; dataPos++)
 	{
+		// Invariant checking helps with debugging (0 cost when NDEBUG).
+		assert(dataPos % 2 == 0);
+
 		// We will have to read at least one more byte (one case has to read 3
 		// more bytes, gets another check).
 		if (dataPos + 1 >= len)
@@ -227,14 +230,21 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 								"beyond image). Stopping execution.\n");
 				abort();
 			}
-			img[yPos * stride + xPos] = rle_data[dataPos + i];
+			// dataPos + i is 1 before the value we need, example (__ padding):
+			// `00 03 01 02 03 __` -> i = 0 means `01` but dataPos + i points to
+			// `00 >03< 01 02 03 __`
+			img[yPos * stride + xPos] = rle_data[dataPos + i + 1];
 			xPos++;
 		}
 		dataPos += rle_data[dataPos];
-		// absolute mode is padded to achieve 2 Byte alignment.
-		if (dataPos % 2 != 0)
+
+		// absolute mode is padded to achieve 2 Byte alignment. for loop will
+		// increment again, so this check is inverted (we need to align with odd
+		// number so the loop increment aligns with even number)
+		if (dataPos % 2 == 0)
 		{
 			dataPos++;
+			// Now points to the padding value.
 		}
 	}
 }
@@ -266,6 +276,10 @@ main(int argc, char **argv)
 		return 1;
 	}
 
+	// Get rle data for testing.
+	// fwrite(image.data, 1, image.fileHeader.size, stdout);
+	// return 0;
+
 	// https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader#calculating-surface-stride
 	size_t stride =
 		((((image.infoHeader.widthPx * image.infoHeader.bitsPerPixel) + 31) &
@@ -283,11 +297,15 @@ main(int argc, char **argv)
 	bmp_rld(image.data, image.fileHeader.size, image.infoHeader.widthPx,
 			image.infoHeader.heightPx, uncomprImg);
 
-	for (size_t i = 0; i < image.fileHeader.size && i < 20; i++)
-	{
-		printf("%x ", uncomprImg[i]);
-	}
-	printf("\n");
+	// Get result data for testing.
+	// fwrite(uncomprImg, 1, uncompressedSize, stdout);
+	// return 0;
+
+	// for (size_t i = 0; i < image.fileHeader.size && i < 20; i++)
+	// {
+	// 	printf("%x ", uncomprImg[i]);
+	// }
+	// printf("\n");
 
 	// 4. Write file
 	if (settings.fileOut != NULL)

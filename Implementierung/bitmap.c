@@ -487,12 +487,8 @@ writeImage(FILE *fp, struct Image *img, size_t stride)
 	}
 
 	// Uncompressed bitmap data.
-	for (size_t i = 0; i < (size_t)stride * (size_t)img->infoHeader.heightPx;
-		 i++)
-	{
-		error |= fputc(img->data[i], fp);
-	}
-	if (error != 0)
+	size_t dataSize = stride * (size_t)img->infoHeader.heightPx;
+	if (fwrite(img->data, 1, dataSize, fp) != dataSize)
 	{
 		fprintf(stderr, "Couldn't write bitmap data.\n");
 		return 1;
