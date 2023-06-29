@@ -21,6 +21,9 @@
 // todo: move implementations into their own file?
 // todo: do timer at beginning and end? or timer in calling function?
 // todo?: 3/4 of the implementation is catching bad data, is this right?
+// todo: delete out file if (a. it previously didn't exist (fileOut != NULL) &&
+// an error occurred during program execution) -> might require to first run the
+// program and create file after succesfull walkthrough; or don't use abort()
 /* Main implementation
  */
 void
