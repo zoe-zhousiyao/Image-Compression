@@ -109,11 +109,15 @@ struct Image {
 int
 loadImage(FILE *fp, struct Image *image);
 
-// todo: not yet implemented; should this take the original rle8 headers or adjusted headeres?
 /* Non zero exit code indicates something went wrong.
  * If an error occurs, it prints a message to stderr.
+ * image contains the original headers but also the new uncompressed image data.
+ * Either like this or another method to rewrite header(s), since handling the
+ * bmp headers only makes sense in functions of bitmap.c/h
+ * stride is given for convenience (?).
  */
+// todo? remove stride
 int
-writeImage(FILE *fp, struct Image *image);
+writeImage(FILE *fp, struct Image *image, size_t stride);
 
 #endif /* BITMAP_H */

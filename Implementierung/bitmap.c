@@ -404,3 +404,99 @@ loadImage(FILE *fp, struct Image *img)
 	// Color table position =
 	return 0;
 }
+
+/* Writes n sized unsigned value to fp in little endian.
+ * Returns != 0 on error.
+ */
+int
+writeLittleEndian(FILE *fp, uint64_t value, uint8_t n)
+{
+	assert(fp != NULL);
+	assert(n == 1 || n == 2 || n == 4 || n == 8);
+
+	for (uint8_t i = 0; i < n; i++)
+	{
+		uint8_t tmp = (value >> (i * 8)) & 0xFF;
+		if (fputc(tmp, fp) != tmp)
+		{
+			return 1;
+		}
+	}
+	return 0;
+}
+
+// todo: test
+int
+writeImage(FILE *fp, struct Image *img, size_t stride)
+{
+	assert(fp != NULL);
+	assert(img != NULL);
+
+	// Adjust header
+	// HeadersSize + color table + data
+	uint32_t newFileSize =
+		BMP_FILE_HEADER_PACKED_SIZE + BMP_INFO_HEADER_PACKED_SIZE +
+		img->infoHeader.numColors * 4 + img->infoHeader.heightPx * stride;
+	uint32_t dataOffset = BMP_FILE_HEADER_PACKED_SIZE +
+						  BMP_INFO_HEADER_PACKED_SIZE +
+						  img->infoHeader.numColors * 4;
+
+	// It's enough to check error occasionally.
+	int error = 0;
+	// File header.
+	error |= writeLittleEndian(fp, img->fileHeader.type, 2);
+	error |= writeLittleEndian(fp, newFileSize, 4);
+	error |= writeLittleEndian(fp, 0, 4); // reserved1,2 -> 2*2B
+	error |= writeLittleEndian(fp, dataOffset, 4);
+	if (error != 0)
+	{
+		fprintf(stderr, "Couldn't write BmpFileHeader.\n");
+		return 1;
+	}
+
+	// Info header.
+	error |= writeLittleEndian(fp, BMP_INFO_HEADER_PACKED_SIZE, 4);
+	error |= writeLittleEndian(fp, img->infoHeader.widthPx, 4);
+	error |= writeLittleEndian(fp, img->infoHeader.heightPx, 4);
+	error |= writeLittleEndian(fp, 1, 2); // Planes 1 by definition.
+	error |= writeLittleEndian(fp, 8, 2); // Bbp always 8 for us.
+	error |= writeLittleEndian(fp, BI_RGB, 4);
+	error |= writeLittleEndian(fp, 0, 4); // 0 allowed for uncompressed images.
+	error |= writeLittleEndian(fp, img->infoHeader.xPixelsPerMeter, 4);
+	error |= writeLittleEndian(fp, img->infoHeader.yPixelsPerMeter, 4);
+	error |= writeLittleEndian(fp, img->infoHeader.numColors, 4);
+	error |= writeLittleEndian(fp, img->infoHeader.numColorsImportant, 4);
+	if (error != 0)
+	{
+		fprintf(stderr, "Couldn't write BmpInfoHeader.\n");
+		return 1;
+	}
+
+	// Color table.
+	for (uint32_t i = 0; i < img->infoHeader.numColors; i++)
+	{
+		error |= fputc(img->colorTable->blue, fp);
+		error |= fputc(img->colorTable->green, fp);
+		error |= fputc(img->colorTable->red, fp);
+		error |= fputc(img->colorTable->reserved, fp);
+	}
+	if (error != 0)
+	{
+		fprintf(stderr, "Couldn't write colorTable.\n");
+		return 1;
+	}
+
+	// Uncompressed bitmap data.
+	for (size_t i = 0; i < (size_t)stride * (size_t)img->infoHeader.heightPx;
+		 i++)
+	{
+		error |= fputc(img->data[i], fp);
+	}
+	if (error != 0)
+	{
+		fprintf(stderr, "Couldn't write bitmap data.\n");
+		return 1;
+	}
+
+	return 0;
+}
