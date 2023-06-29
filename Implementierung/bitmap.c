@@ -60,7 +60,6 @@ readLittleEndian(FILE *fp, struct Nullable *nullable, uint8_t n)
 	}
 }
 
-// todo: test
 /* Use field names as in microsoft struct documentation in pascalCase, without
  * version prefix (bfType -> type)
  */
@@ -70,7 +69,6 @@ printErrorFileHeader(char *value)
 	fprintf(stderr, "Could not read FileHeader: %s\n", value);
 }
 
-// todo: test
 /* Use field names as in microsoft struct documentation in pascalCase, without
  * version prefix (biClrUsed, bV4ClrUsed, bV5ClrUsed -> clrUsed)
  */
@@ -80,7 +78,6 @@ printErrorInfoHeader(char *value)
 	fprintf(stderr, "Could not read InfoHeader: %s\n", value);
 }
 
-// todo: test
 /* Loads the color table into a malloc'd array and returns that array. Returns
  * NULL if an error occurs and prints a message to stderr.
  * fp can be at any position.
@@ -105,7 +102,7 @@ loadColorTable(FILE *fp, uint32_t numColors, uint32_t fileHeaderSize,
 	// -> move fp to offset from the beginning of the file
 	if (fseek(fp, fileHeaderSize + infoHeaderSize, SEEK_SET))
 	{
-		fprintf(stderr, "Could not move fp to beginning of color table.\n");
+		fprintf(stderr, "Error using `fseek` to move fp to the color table.\n");
 		free(colors);
 		return NULL;
 	}
@@ -117,7 +114,10 @@ loadColorTable(FILE *fp, uint32_t numColors, uint32_t fileHeaderSize,
 		uint8_t buf[4] = {0};
 		if (fread(buf, 1, 4, fp) != 4)
 		{
-			fprintf(stderr, "Couldn't read color table entry %d\n", i);
+			fprintf(
+				stderr,
+				"Couldn't read color table entry `%d` (count starts at 0)\n",
+				i);
 			free(colors);
 			return NULL;
 		}
@@ -131,13 +131,12 @@ loadColorTable(FILE *fp, uint32_t numColors, uint32_t fileHeaderSize,
 		colors[i].blue = buf[0];
 		colors[i].green = buf[1];
 		colors[i].red = buf[2];
-		colors[i].reserved = 0;
+		colors[i].reserved = buf[3];
 	}
 
 	return colors;
 }
 
-// todo: test
 /* Loads the bitmap data into a malloc'd array and returns that array. Returns
  * NULL if an error occurs and prints a message to stderr.
  * fp can be at any position.
@@ -159,7 +158,7 @@ loadBitmapData(FILE *fp, uint32_t offset, uint32_t imageBytes)
 
 	if (fseek(fp, offset, SEEK_SET))
 	{
-		fprintf(stderr, "Could not move fp to beginning of bitmap data.\n");
+		fprintf(stderr, "Error using `fseek` to move fp to the bitmap data.\n");
 		free(data);
 		return NULL;
 	}
@@ -176,7 +175,6 @@ loadBitmapData(FILE *fp, uint32_t offset, uint32_t imageBytes)
 	return data;
 }
 
-// todo: test
 int
 loadImage(FILE *fp, struct Image *img)
 {

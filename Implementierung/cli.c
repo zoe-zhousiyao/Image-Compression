@@ -33,7 +33,10 @@ fprintUsage(FILE *f, const char *progName)
 "  <?type> describes an optional argument of <type>. If it can't be parsed to\n"
 "          <type>, the default value will be used.\n"
 "  Argument can / needs to be applied to both short and long flag.\n"
-"  When an argument is not matched to an option, begin parsing positional args.\n"
+"  When an argument is not matched to an option, begin parsing positional args.\n\n"
+"While some data is verified while reading (headers), not all of it is checked\n"
+"for correctness (faulty rle8 will not be detected). In that case, results may\n"
+"vary.\n"
 ;
 	// clang-format on
 	fprintf(f, msg, progName);
