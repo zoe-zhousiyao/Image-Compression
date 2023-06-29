@@ -475,10 +475,14 @@ writeImage(FILE *fp, struct Image *img, size_t stride)
 	// Color table.
 	for (uint32_t i = 0; i < img->infoHeader.numColors; i++)
 	{
-		error |= fputc(img->colorTable->blue, fp);
-		error |= fputc(img->colorTable->green, fp);
-		error |= fputc(img->colorTable->red, fp);
-		error |= fputc(img->colorTable->reserved, fp);
+		// If written value differs from color value, something went wrong with
+		// fputc.
+		error |= fputc(img->colorTable[i].blue, fp) != img->colorTable[i].blue;
+		error |=
+			fputc(img->colorTable[i].green, fp) != img->colorTable[i].green;
+		error |= fputc(img->colorTable[i].red, fp) != img->colorTable[i].red;
+		error |= fputc(img->colorTable[i].reserved, fp) !=
+				 img->colorTable[i].reserved;
 	}
 	if (error != 0)
 	{
