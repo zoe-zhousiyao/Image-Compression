@@ -25,7 +25,8 @@ fprintUsage(FILE *f, const char *progName)
 "  -B, --benchmark <?uint64_t>  Measure execution time of algorithm, argument\n"
 "                               describes number of repetitions.\n"
 "  -o, --output <path>          Create uncompressed bmp file at `path`. Fails if\n"
-"                               file already exists.\n"
+"                               file already exists. If the program doesn't\n"
+"                               terminate succesfully, the file doesn't persist.\n"
 "  -t, --test                   Test algorithms for correctness.\n"
 "  -l, --list                   List available implementations.\n\n"
 "Notes:\n"
@@ -152,6 +153,17 @@ parseArgs(int argc, char **argv)
 				return settings;
 			}
 
+			// strlen doesn't count the '\0' at the end.
+			size_t nameLength = strlen(argv[index]) + 1;
+			settings.fileOutName = malloc(nameLength);
+			if (settings.fileOutName == NULL)
+			{
+				fprintf(stderr, "Could not malloc string for output file.\n");
+				settings.exit = true;
+				settings.exitCode = EXIT_FAILURE;
+				return settings;
+			}
+			strcpy(settings.fileOutName, argv[index]);
 			settings.fileOut = fopen(argv[index], "wbx");
 			if (!settings.fileOut)
 			{

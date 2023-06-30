@@ -23,6 +23,9 @@ struct Settings {
 	// Keeping file opened may prevent error (implementation defined): validate
 	// path, but when used again not valid anymore.
 	FILE *fileOut;
+	// Store the path to delete the file, if there is an error during execution.
+	// Is allocated on heap.
+	char *fileOutName;
 
 	// Version to run.
 	enum AvailableVersions version;

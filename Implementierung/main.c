@@ -9,6 +9,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+// todo: change to return value from bmp_rld
+bool decodingError = false;
+
 /* all bmp_rld versions take same args:
  * rle_data : run length encoded data as read from file
  * len      : length of rle_data
@@ -24,6 +27,7 @@
 // todo: delete out file if (a. it previously didn't exist (fileOut != NULL) &&
 // an error occurred during program execution) -> might require to first run the
 // program and create file after succesfull walkthrough; or don't use abort()
+// TODO!: CHANGE FUNCTION SIGNATURE TO RETURN 0 IF SUCCESSFUL, != 0 OTHERWISE
 /* Main implementation
  */
 void
@@ -73,7 +77,8 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			{
 				fprintf(stderr, "rle8 contains bad data (read outside of data "
 								"array). Stopping execution.\n");
-				abort();
+				decodingError = true;
+				return;
 			}
 		}
 
@@ -90,7 +95,8 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 					fprintf(stderr,
 							"rle8 contains bad data (write outside of "
 							"uncompressed image height). Stopping execution.");
-					abort();
+					decodingError = true;
+					return;
 				}
 
 				// Lines have to wrap automatically, without explicit EOL.
@@ -112,7 +118,8 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 						fprintf(stderr, "rle8 contains bad data (write outside "
 										"of uncompressed image dimensions). "
 										"Stopping execution.\n");
-						abort();
+						decodingError = true;
+						return;
 					}
 				}
 
@@ -133,7 +140,8 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			{
 				fprintf(stderr, "rle8 contains bad data (write outside of "
 								"image height). Stopping execution.\n");
-				abort();
+				decodingError = true;
+				return;
 			}
 
 			// Fill, to prevent reading from memory that hasn't been written to.
@@ -174,7 +182,8 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 				fprintf(stderr,
 						"rle8 contains bad data (can't read all bytes of "
 						"cmd `00 02 _ _`). Stopping execution.\n");
-				abort();
+				decodingError = true;
+				return;
 			}
 
 			dataPos++;
@@ -213,7 +222,8 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 		{
 			fprintf(stderr, "rle8 contains bad data (absolute mode reads "
 							"outside of image). Stopping execution.\n");
-			abort();
+			decodingError = true;
+			return;
 		}
 		// Increment dataPos after all values are copied.
 		for (uint8_t i = 0; i < rle_data[dataPos]; i++)
@@ -231,7 +241,8 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			{
 				fprintf(stderr, "rle8 contains bad data (absolute mode writes "
 								"beyond image). Stopping execution.\n");
-				abort();
+				decodingError = true;
+				return;
 			}
 			// dataPos + i is 1 before the value we need, example (__ padding):
 			// `00 03 01 02 03 __` -> i = 0 means `01` but dataPos + i points to
@@ -249,6 +260,28 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			dataPos++;
 			// Now points to the padding value.
 		}
+	}
+	// todo: if rle8 stops mid image, we should fill the rest of the output img
+	// so we don't get undefined behaviour when the buffer is read (if it gets
+	// read, it gets read fully).
+}
+
+/* To prevent doing work and failing execution on a smaller problem, we acquire
+ * all needed ressources as early as we learn about them (-> mostly during flag
+ * parsing). If the execution fails, we have to undo all observable changes.
+ * Ex.: we create the outfile in the beginning, but if we don't get a correct
+ * decoded image, the output file persists, empty or in another bad state.
+ * Args might get extended as needed.
+ */
+void
+cleanBeforeExitError(struct Settings settings)
+{
+	// Out file, only delete if we "own" it -> if we have the file handle, not
+	// just the name.
+	if (settings.fileOut != NULL && settings.fileOutName != NULL)
+	{
+		fclose(settings.fileOut);
+		remove(settings.fileOutName);
 	}
 }
 
@@ -269,6 +302,7 @@ main(int argc, char **argv)
 
 	if (settings.exit)
 	{
+		cleanBeforeExitError(settings);
 		return settings.exitCode;
 	}
 
@@ -276,6 +310,7 @@ main(int argc, char **argv)
 	struct Image image = {0};
 	if (loadImage(settings.fileIn, &image))
 	{
+		cleanBeforeExitError(settings);
 		return 1;
 	}
 
@@ -295,10 +330,17 @@ main(int argc, char **argv)
 	if (uncomprImg == NULL)
 	{
 		fprintf(stderr, "Couldn't malloc buffer for uncompressed image.\n");
+		cleanBeforeExitError(settings);
 		return 1;
 	}
+
 	bmp_rld(image.data, image.fileHeader.size, image.infoHeader.widthPx,
 			image.infoHeader.heightPx, uncomprImg);
+	if (decodingError)
+	{
+		cleanBeforeExitError(settings);
+		return 1;
+	}
 
 	// Get result data for testing.
 	// fwrite(uncomprImg, 1, uncompressedSize, stdout);
@@ -317,6 +359,7 @@ main(int argc, char **argv)
 		image.data = uncomprImg;
 		if (writeImage(settings.fileOut, &image, stride))
 		{
+			cleanBeforeExitError(settings);
 			return 1;
 		}
 	}
