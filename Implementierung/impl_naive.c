@@ -1,20 +1,14 @@
 #include "implementations.h"
 
-#include <stdio.h>
 #include <assert.h>
+#include <stdio.h>
 
-// todo: move implementations into their own file?
-// todo: do timer at beginning and end? or timer in calling function?
-// todo: -a flag to run n repetitions on all implementations on the given file
-// (or -V a for all, or -V E_Versions_length?)
-// todo?: 3/4 of the implementation
-// is catching bad data, is this right?
-// TODO!: CHANGE FUNCTION SIGNATURE TO RETURN 0 IF SUCCESSFUL, != 0 OTHERWISE
+// todo?: 3/4 of the implementation is catching bad data, is this right?
 /* Main implementation
  */
 int
 naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
-		uint8_t *img)
+	  uint8_t *img)
 {
 	// todo?: change to if and return normally?
 	// This function should only get called by us and we shouldn't call it with
@@ -169,6 +163,10 @@ naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			uint8_t newY = rle_data[dataPos] + yPos;
 
 			// Comparing against stride doesn't make sense here.
+			/* todo: jumping outside of width might be allowed, since this only
+			 * moves the index, but writing image data wraps automatically (by
+			 * definition) so out of bounds index doesn't get used.
+			 */
 			if (newX >= width || newY >= height)
 			{
 				fprintf(stderr,
@@ -236,9 +234,15 @@ naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			// Now points to the padding value.
 		}
 	}
-	// todo: if rle8 stops mid image, we should fill the rest of the output img
-	// so we don't get undefined behaviour when the buffer is read (if it gets
-	// read, it gets read fully).
+
+	// Fill the rest of the buffer with 0.
+	for (; yPos < height; yPos++)
+	{
+		for (; xPos < stride; xPos++)
+		{
+			img[yPos * stride + xPos] = 0;
+		}
+	}
 
 	return 0;
 }
