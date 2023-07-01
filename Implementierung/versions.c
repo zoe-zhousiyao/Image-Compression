@@ -15,3 +15,16 @@ getVersions(void)
 {
 	return versions;
 }
+
+enum AvailableVersions
+getMainVersion(void)
+{
+	for (uint64_t i = 1; i < (uint64_t)__E_VERSION_length; i++)
+	{
+		if (versions[0].bmp_rle == versions[i].bmp_rle)
+		{
+			return versions[i].version;
+		}
+	}
+	return __E_VERSION_length;
+}

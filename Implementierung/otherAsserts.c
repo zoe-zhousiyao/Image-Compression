@@ -98,12 +98,42 @@ versionFunctionPointers(void)
 	assert(versions[__E_VERSION_length - 1].bmp_rle != NULL);
 }
 
+/* Make sure that all versions have a unique version number.
+ */
+void
+versionNumberUnique(void)
+{
+	const struct VersionManager *versions = getVersions();
+
+	for (uint64_t i = 0; i < (uint64_t)__E_VERSION_length; i++)
+	{
+		for (uint64_t j = i + 1; j < (uint64_t)__E_VERSION_length; j++)
+		{
+			// Assert fails when there is a duplicate version number (check
+			// versions array).
+			assert(versions[i].version != versions[j].version);
+		}
+	}
+}
+
+/* Make sure that main is mapped to another version.
+ */
+void
+versionMainMapped(void)
+{
+	enum AvailableVersions v = getMainVersion();
+	assert(v != E_VERSION_0);		// Can't be mapped to it self.
+	assert(v < __E_VERSION_length); // Mapped into version enum?
+}
+
 void
 runTests(void)
 {
 	assertSanity();
 	fieldOrderRGBQuad();
 	versionFunctionPointers();
+	versionNumberUnique();
+	versionMainMapped();
 }
 
 #endif
