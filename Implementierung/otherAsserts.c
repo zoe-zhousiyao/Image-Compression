@@ -76,11 +76,34 @@ fieldOrderRGBQuad(void)
 	assert(helper.arr[3] == reserved);
 }
 
+/* Make sure all versions have a function mapped to them, and none of them are
+ * mapped to the same function, except main implementation. First one (0 -> Main
+ * Impl.) is special, since it maps to a specific implementation.
+ */
+void
+versionFunctionPointers(void)
+{
+	const struct VersionManager *versions = getVersions();
+	assert(versions[0].bmp_rle != NULL);
+	for (uint64_t i = 1; i < (uint64_t)__E_VERSION_length; i++)
+	{
+		assert(versions[i].bmp_rle != NULL);
+		for (uint64_t j = i + 1; j < (uint64_t)__E_VERSION_length; j++)
+		{
+			assert(versions[i].bmp_rle != versions[j].bmp_rle);
+		}
+	}
+
+	// Last one doesn't get checked above, so none are checked twice.
+	assert(versions[__E_VERSION_length - 1].bmp_rle != NULL);
+}
+
 void
 runTests(void)
 {
 	assertSanity();
 	fieldOrderRGBQuad();
+	versionFunctionPointers();
 }
 
 #endif

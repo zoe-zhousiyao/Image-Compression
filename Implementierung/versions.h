@@ -1,22 +1,32 @@
 #ifndef VERSIONS_H
 #define VERSIONS_H
 
+#include <stddef.h>
+#include <stdint.h>
+
 // enum value is consistent with index in command line interface.
+// Real description / changes between versions are in versions.c and can get
+// printed with `-l` flag.
 enum AvailableVersions {
 	E_VERSION_0 = 0, // Main Implementation.
+	E_VERSION_1, // Naive Implementation.
 
 	// Has to be last member. Use to iterate over enum values:
 	// while(i < __E_VERSION_length) { cast: (enum AvailableVersions) i; }
 	__E_VERSION_length
 };
 
-struct VersionDescription {
+struct VersionManager {
 	const enum AvailableVersions version;
 	const char *name;
 	const char *description;
+	// All shall have the same signature, for fair comparisons.
+	int (*const bmp_rle)(const uint8_t *rle_data, size_t len, size_t width,
+						 size_t height, uint8_t *img);
 };
 
 // Array of all available versions, including descriptions and how to call them.
-const struct VersionDescription* getVersions(void);
+const struct VersionManager *
+getVersions(void);
 
 #endif /* VERSIONS_H */

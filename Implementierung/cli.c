@@ -36,8 +36,8 @@ fprintUsage(FILE *f, const char *progName)
 "  Argument can / needs to be applied to both short and long flag.\n"
 "  When an argument is not matched to an option, begin parsing positional args.\n\n"
 "While some data is verified while reading (headers), not all of it is checked\n"
-"for correctness (faulty rle8 will not be detected). In that case, results may\n"
-"vary.\n"
+"for correctness. Program checks what it needs to generate an uncompressed bmp\n"
+"file.\n"
 ;
 	// clang-format on
 	fprintf(f, msg, progName);
@@ -183,10 +183,11 @@ parseArgs(int argc, char **argv)
 				 strcmp(argv[index], "-l") == 0)
 		{
 			// no argument
-			const struct VersionDescription *versions = getVersions();
+			const struct VersionManager *versions = getVersions();
 			for (uint64_t i = 0; i < __E_VERSION_length; i++)
 			{
-				printf("%s\t%s\n", versions[i].name, versions[i].description);
+				printf("-V %u\t%s\t%s\n", (unsigned)versions[i].version,
+					   versions[i].name, versions[i].description);
 			}
 			settings.exit = true;
 			settings.exitCode = EXIT_SUCCESS;

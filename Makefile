@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = --std=c17 -Wall -Wextra -Wpedantic
 
-FILES = main cli bitmap otherAsserts versions
+FILES = main cli bitmap otherAsserts versions impl_naive
 
 SRC_DIR = Implementierung/
 SOURCES = $(FILES:%=$(SRC_DIR)%.c)
