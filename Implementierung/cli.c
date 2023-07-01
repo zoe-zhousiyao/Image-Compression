@@ -22,6 +22,7 @@ fprintUsage(FILE *f, const char *progName)
 "Options:\n"
 "  -h, --help                   Print this message.\n"
 "  -V, --version <uint64_t>     Choose algorithm; see available: `-l`.\n"
+"  -a, --all                    Run on all algorithms. Overwrites -V flag.\n"
 "  -B, --benchmark <?uint64_t>  Measure execution time of algorithm, argument\n"
 "                               describes number of repetitions.\n"
 "  -o, --output <path>          Create uncompressed bmp file at `path`. Fails if\n"
@@ -69,6 +70,11 @@ parseArgs(int argc, char **argv)
 			settings.exitCode = EXIT_SUCCESS;
 			return settings;
 		}
+		else if (strcmp(argv[index], "--all") == 0 ||
+				 strcmp(argv[index], "-a") == 0)
+		{
+			settings.version = __E_VERSION_length;
+		}
 		else if (strcmp(argv[index], "--version") == 0 ||
 				 strcmp(argv[index], "-V") == 0)
 		{
@@ -80,6 +86,14 @@ parseArgs(int argc, char **argv)
 				settings.exit = true;
 				settings.exitCode = EXIT_FAILURE;
 				return settings;
+			}
+
+			// Skip if `-a/--all` is already set.
+			if (settings.version == __E_VERSION_length)
+			{
+				printf("INFO\tSkipping evaluation of -V: executing all versions "
+					   "(`-a`).\n");
+				continue;
 			}
 
 			char *endptr = NULL;
