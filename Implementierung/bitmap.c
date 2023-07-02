@@ -425,7 +425,6 @@ writeLittleEndian(FILE *fp, uint64_t value, uint8_t n)
 	return 0;
 }
 
-// todo: test
 int
 writeImage(FILE *fp, struct Image *img, size_t stride)
 {
@@ -499,4 +498,90 @@ writeImage(FILE *fp, struct Image *img, size_t stride)
 	}
 
 	return 0;
+}
+
+uint8_t *
+genRleData(uint64_t *resultLen, uint32_t width, uint32_t height,
+		   uint8_t colorTableSize, bool reseed, unsigned int seed)
+{
+	assert(resultLen != NULL);
+	assert(width > 0 && height > 0);
+
+	if (reseed)
+	{
+		srand(seed);
+	}
+
+	// Used to count down the remaining pixels to generate.
+	uint64_t pixels = (uint64_t)width * (uint64_t)height;
+	size_t arrSize = pixels / 10;
+	if (arrSize < 100)
+	{
+		// Prevent arrSize = 0
+		arrSize = 100;
+	}
+	uint8_t *rleData = malloc(arrSize);
+	if (rleData == NULL)
+	{
+		fprintf(stderr, "Couldn't allocate memory for generated rleData.\n");
+		return NULL;
+	}
+
+	size_t i = 0;
+	while (pixels != 0)
+	{
+		// int has to be at least 16 bits.
+		int r = rand();
+		uint8_t repetitions = r & 0xFF;
+		if (repetitions == 0)
+		{
+			// Prevent switching to encoded mode.
+			repetitions = 1;
+		}
+		if ((uint64_t)repetitions >= pixels)
+		{
+			repetitions = pixels;
+		}
+
+		uint8_t color = (r >> 8) & 0xFF;
+		while (color > colorTableSize)
+		{
+			color /= 2;
+		}
+
+		// Grow array size if necessary.
+		if (i + 2 >= arrSize)
+		{
+			arrSize += arrSize / 2;
+			uint8_t *tmp = realloc(rleData, arrSize);
+			if (tmp == NULL)
+			{
+				fprintf(stderr,
+						"Couldn't allocate memory for generated rleData.\n");
+				free(rleData);
+				return NULL;
+			}
+			rleData = tmp;
+		}
+
+		pixels -= repetitions;
+		rleData[i] = repetitions;
+		rleData[i + 1] = color;
+		i += 2;
+	}
+	// i is same as length -> shrink / grow rleData to size of complete data,
+	// with the eof sequence.
+	uint8_t *tmp = realloc(rleData, i + 2);
+	if (tmp == NULL)
+	{
+		fprintf(stderr, "Couldn't allocate memory for generated rleData.\n");
+		free(rleData);
+		return NULL;
+	}
+	rleData = tmp;
+	rleData[i] = 0;
+	rleData[i + 1] = 1;
+	*resultLen = i + 2;
+
+	return rleData;
 }

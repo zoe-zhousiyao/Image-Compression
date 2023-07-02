@@ -31,6 +31,7 @@ cleanBeforeExitError(struct Settings settings)
 
 	// todo: free memory (malloc'd); ? search all for malloc, pass possible
 	// pointers here? make them global?
+	free(settings.fileOutName);
 }
 
 /* Time execution of version n times. Writes totalDuration into time ptr.
@@ -146,13 +147,45 @@ timeAllVersions(bool print, uint64_t repetitions, double *time,
 	return 0;
 }
 
+/* Non zero return value when error occurs.
+ */
+int
+generatedTests(void)
+{
+	double time[__E_VERSION_length];
+
+	printf("Running generated tests.\n");
+	// https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader#calculating-surface-stride
+
+	// Repetitions need to be adjusted based on image size.
+	uint64_t repetitions = 6000;
+	uint32_t width = 512;
+	uint32_t height = 512;
+	size_t stride = ((((width * 8) + 31) & ~31) >> 3);
+	uint64_t resultLen;
+	uint8_t *rleData =
+		genRleData(&resultLen, width, height, UINT8_MAX, true, 1);
+	uint8_t *result = malloc(stride * height);
+	if (rleData == NULL || result == NULL)
+	{
+		free(rleData);
+		free(result);
+		return 1;
+	}
+
+	printf("Width: %u\tHeight %u\n", width, height);
+	timeAllVersions(true, repetitions, time, rleData, resultLen, width, height,
+					result);
+
+	free(rleData);
+	free(result);
+	return 0;
+}
+
 // todo?: permissive flag where bad values (ex. reserved != 0) give a warning
 // but don't halt execution?
 // todo?: flag that allows crashing (of any kind) when bad bmp files are given,
 // but disables all checks while decoding rle8
-// todo: generate rle8 bitmaps as test data; also helps to test implementations
-// of common prorgrams how they handle questionable / not strictly defined rle8
-// data.
 int
 main(int argc, char **argv)
 {
@@ -165,6 +198,20 @@ main(int argc, char **argv)
 	{
 		cleanBeforeExitError(settings);
 		return settings.exitCode;
+	}
+
+	if (settings.test)
+	{
+		if (generatedTests())
+		{
+			cleanBeforeExitError(settings);
+			return 1;
+		}
+		if (settings.fileIn == NULL)
+		{
+			return 0;
+		}
+		printf("Finished generated tests.\n\n");
 	}
 
 	// 2. Header / get data
@@ -195,16 +242,9 @@ main(int argc, char **argv)
 	// Check after benchmarking + repeat executions + at least 1 different
 	// version is implemented.
 
-	// todo: array with benchmark times: versions (1, or n) * (repetitions)
-
 	// __E_VERSION_length is special: is out of bounds of array, and means we
 	// test all algorithms (starting at index 1, since 0 maps to one of the
 	// other implementations).
-	/* todo: there is a nice way to do this (instead of copy pasting code
-	 * twice). todo: mark when printing benchmark results, which one the main
-	 * implementation is; extract middle part to a proxy method that writes into
-	 * benchmark array, returns error code, forwards the arguments?
-	 */
 	/* todo: test automatically with different data sizes
 	 */
 	/* todo: ensure that repetitions are not optimized away

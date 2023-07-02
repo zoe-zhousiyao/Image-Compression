@@ -28,7 +28,7 @@ fprintUsage(FILE *f, const char *progName)
 "  -o, --output <path>          Create uncompressed bmp file at `path`. Fails if\n"
 "                               file already exists. If the program doesn't\n"
 "                               terminate succesfully, the file doesn't persist.\n"
-"  -t, --test                   Test algorithms for correctness.\n"
+"  -t, --test                   Test algorithms with generated data.\n"
 "  -l, --list                   List available implementations.\n\n"
 "Notes:\n"
 "  <type>  describes a required argument of <type>\n"
@@ -91,8 +91,9 @@ parseArgs(int argc, char **argv)
 			// Skip if `-a/--all` is already set.
 			if (settings.version == __E_VERSION_length)
 			{
-				printf("INFO\tSkipping evaluation of -V: executing all versions "
-					   "(`-a`).\n");
+				printf(
+					"INFO\tSkipping evaluation of -V: executing all versions "
+					"(`-a`).\n");
 				continue;
 			}
 
@@ -216,6 +217,17 @@ parseArgs(int argc, char **argv)
 
 	if (index >= argc)
 	{
+		// We want to be able to run just with generated data.
+		if (settings.test == true)
+		{
+			// Only if -o is not set, then we would need input.
+			if (settings.fileOut == NULL && settings.fileOutName == NULL)
+			{
+				return settings;
+			}
+			fprintf(stderr,
+					"-o requires an actual file, using -t is not enough.\n");
+		}
 		fprintf(stderr, "Missing positional argument.\n");
 		settings.exit = true;
 		settings.exitCode = EXIT_FAILURE;

@@ -4,6 +4,7 @@
 #ifndef BITMAP_H
 #define BITMAP_H
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -119,5 +120,19 @@ loadImage(FILE *fp, struct Image *image);
 // todo? remove stride
 int
 writeImage(FILE *fp, struct Image *image, size_t stride);
+
+/* Generate rle8 encoded data that fits into the given image dimensions.
+ * Returns malloc'd array. Returns NULL on error. Terminated with `0 1` eof
+ * sequence. Data will be skewed since run length blocks will probably be longer
+ * than they would be in actual images.
+ *
+ * Writes len of resulting array in resultLen.
+ * All colors are within 0 <= .. <=
+ * colorTableSize. seed can be given to call srand(seed) before data is
+ * generated but only if `reseed == true`.
+ */
+uint8_t *
+genRleData(uint64_t *resultLen, uint32_t width, uint32_t height, uint8_t colorTableSize, bool reseed,
+		   unsigned int seed);
 
 #endif /* BITMAP_H */

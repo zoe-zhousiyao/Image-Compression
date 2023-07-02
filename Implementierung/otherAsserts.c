@@ -126,6 +126,38 @@ versionMainMapped(void)
 	assert(v < __E_VERSION_length); // Mapped into version enum?
 }
 
+/* Make sure that multiple calls with a seed to generate rle data actually
+ * generate the same data.
+ */
+void
+bitmapGenRleData(void)
+{
+	uint32_t width = 10;
+	uint32_t height = 10;
+	int seed = 5;
+
+	uint64_t ignored;
+
+	uint8_t *t1 = genRleData(&ignored, width, height, UINT8_MAX, true, seed);
+	uint8_t *t2 = genRleData(&ignored, width, height, UINT8_MAX, true, seed);
+	uint8_t *t3 = genRleData(&ignored, width, height, UINT8_MAX, true, seed);
+	assert(t1 != NULL && t2 != NULL && t3 != NULL);
+
+	size_t i = 0;
+	while (true)
+	{
+		assert(t1[i] == t2[i] && t1[i] == t3[i]);
+		assert(t1[i + 1] == t2[i + 1] && t1[i + 1] == t3[i + 1]);
+
+		// Exit only after escape sequence has been checked too.
+		if (t1[i] == 0 && t1[i + 1] == 1)
+		{
+			break;
+		}
+		i += 2;
+	}
+}
+
 void
 runTests(void)
 {
@@ -134,6 +166,7 @@ runTests(void)
 	versionFunctionPointers();
 	versionNumberUnique();
 	versionMainMapped();
+	bitmapGenRleData();
 }
 
 #endif
