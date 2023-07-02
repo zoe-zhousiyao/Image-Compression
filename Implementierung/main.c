@@ -73,16 +73,16 @@ timeOneVersion(bool print, uint64_t version, uint64_t repetitions, double *time,
 	// Time in seconds.
 	*time = (end.tv_sec - start.tv_sec) + 1e-9 * (end.tv_nsec - start.tv_nsec);
 
-	if (*time < 2.0)
-	{
-		printf("WARNING: Total execution time below 2s (%lf), result may be "
-			   "inaccurate.\n",
-			   *time);
-	}
-
 	double avg = *time / (double)repetitions;
 	if (print)
 	{
+		if (*time < 2.0)
+		{
+			printf(
+				"WARNING: Total execution time below 2s (%lf), result may be "
+				"inaccurate.\n",
+				*time);
+		}
 		printf("Arithmetic mean: %lf\tseconds\n", avg);
 	}
 
@@ -238,15 +238,9 @@ main(int argc, char **argv)
 		return 1;
 	}
 
-	// todo: this might be confusing; how much work would be a switch statement?
-	// Check after benchmarking + repeat executions + at least 1 different
-	// version is implemented.
-
 	// __E_VERSION_length is special: is out of bounds of array, and means we
 	// test all algorithms (starting at index 1, since 0 maps to one of the
 	// other implementations).
-	/* todo: test automatically with different data sizes
-	 */
 	/* todo: ensure that repetitions are not optimized away
 	 */
 	size_t versionsUsed = 1;
@@ -263,12 +257,6 @@ main(int argc, char **argv)
 		times[i] = -1;
 	}
 
-	// TODO!: we don't have the len of the actual rle_data? our len and
-	// bmp_rle data is currently equal to the entire file. This means that
-	// the rle_data has to be stopped with a `0 1` end of file marker.
-	// If so we need to change both the rle_data and len(reduce size data
-	// offset?) and we can reduce maybe some checks in decoding algorithm
-
 	// Maybe questionable: we always measure time, if benchmark is off we just
 	// don't print it.
 	int error = 0;
@@ -276,13 +264,14 @@ main(int argc, char **argv)
 	{
 		error = timeOneVersion(settings.benchmark, (uint64_t)settings.version,
 							   settings.repetitions, times, image.data,
-							   image.fileHeader.size, image.infoHeader.widthPx,
+							   image.infoHeader.imageSizeBytes,
+							   image.infoHeader.widthPx,
 							   image.infoHeader.heightPx, uncomprImg);
 	}
 	else
 	{
 		error = timeAllVersions(settings.benchmark, settings.repetitions, times,
-								image.data, image.fileHeader.size,
+								image.data, image.infoHeader.imageSizeBytes,
 								image.infoHeader.widthPx,
 								image.infoHeader.heightPx, uncomprImg);
 	}

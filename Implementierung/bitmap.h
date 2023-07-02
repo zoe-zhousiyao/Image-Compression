@@ -49,12 +49,6 @@ struct BmpFileHeader {
 	uint32_t offset;
 };
 
-/* todo?: Extended Headers contain information about color space. We only have
- * to do something if BmpInfoHeader is V5 and bV5CSType = Embedded:
- * 1. embed profile data, from doc: "Should follow the color table"
- * https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapv5header#remarks
- * 2. Update bV5ProfileData
- */
 /* Unless specified, comments in this struct reference information from url:
  * https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader
  * Depending on `size` (first member) the version can be inferred. We currently
@@ -117,7 +111,6 @@ loadImage(FILE *fp, struct Image *image);
  * bmp headers only makes sense in functions of bitmap.c/h
  * stride is given for convenience (?).
  */
-// todo? remove stride
 int
 writeImage(FILE *fp, struct Image *image, size_t stride);
 

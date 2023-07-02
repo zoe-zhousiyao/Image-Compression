@@ -3,16 +3,12 @@
 #include <assert.h>
 #include <stdio.h>
 
-// todo?: 3/4 of the implementation is catching bad data, is this right?
 /* Main implementation
  */
 int
 naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 	  uint8_t *img)
 {
-	// todo?: change to if and return normally?
-	// This function should only get called by us and we shouldn't call it with
-	// bad args.
 	assert(rle_data != NULL);
 	assert(len > 0);
 	assert(width > 0);

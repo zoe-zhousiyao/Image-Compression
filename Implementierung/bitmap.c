@@ -4,11 +4,6 @@
 #include <stdbool.h>
 #include <stdlib.h>
 
-/* todo: search code for multiple occurences of similar structs and move this
- * into a utils header if it seems helpful.
- * Keep all bit widths for this reason (parsing headers only needs a few of
- * them).
- */
 /* Values are undefined should `null = true`.
  */
 struct Nullable {
@@ -31,8 +26,6 @@ struct Nullable {
 void
 readLittleEndian(FILE *fp, struct Nullable *nullable, uint8_t n)
 {
-	// todo: performance of this method is not important, do real check here
-	// too? These are checked and handled with if's in other places.
 	assert(fp != NULL);
 	assert(nullable != NULL);
 
@@ -146,7 +139,6 @@ loadColorTable(FILE *fp, uint32_t numColors, uint32_t fileHeaderSize,
 uint8_t *
 loadBitmapData(FILE *fp, uint32_t offset, uint32_t imageBytes)
 {
-	// todo
 	assert(fp != NULL);
 
 	uint8_t *data = malloc(imageBytes);
@@ -163,7 +155,6 @@ loadBitmapData(FILE *fp, uint32_t offset, uint32_t imageBytes)
 		return NULL;
 	}
 
-	// todo: check if rle data has byte alignment (-> stride)
 	if (fread(data, 1, imageBytes, fp) != imageBytes)
 	{
 		fprintf(stderr, "Couldn't read the expected number of bytes that make "
@@ -251,6 +242,11 @@ loadImage(FILE *fp, struct Image *img)
 		printErrorInfoHeader("size");
 		return 1;
 	}
+	if (nullable.unsigned32 <= BMP_INFO_HEADER_PACKED_SIZE)
+	{
+		fprintf(stderr, "`size` of info header is too small.\n");
+		return 1;
+	}
 	img->infoHeader.size = nullable.unsigned32;
 
 	// Info header: widthPx
@@ -260,6 +256,11 @@ loadImage(FILE *fp, struct Image *img)
 		printErrorInfoHeader("width");
 		return 1;
 	}
+	if (nullable.unsigned32 == 0)
+	{
+		fprintf(stderr, "`width` in info header is 0.\n");
+		return 1;
+	}
 	img->infoHeader.widthPx = nullable.signed32;
 
 	// Info header: heightPx
@@ -267,6 +268,11 @@ loadImage(FILE *fp, struct Image *img)
 	if (nullable.null)
 	{
 		printErrorInfoHeader("height");
+		return 1;
+	}
+	if (nullable.unsigned32 == 0)
+	{
+		fprintf(stderr, "`height` in info header is 0.\n");
 		return 1;
 	}
 	img->infoHeader.heightPx = nullable.signed32;
@@ -369,8 +375,6 @@ loadImage(FILE *fp, struct Image *img)
 	}
 	if (nullable.unsigned32 > 256)
 	{
-		// todo?: strictly speaking this is not said in on microsofts
-		// description of the standard?
 		fprintf(stderr,
 				"Info header `clrImportant` has to be within 0 <= .. <= 2^8. "
 				"Is %u\n",
