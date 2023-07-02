@@ -182,10 +182,6 @@ generatedTests(void)
 	return 0;
 }
 
-// todo?: permissive flag where bad values (ex. reserved != 0) give a warning
-// but don't halt execution?
-// todo?: flag that allows crashing (of any kind) when bad bmp files are given,
-// but disables all checks while decoding rle8
 int
 main(int argc, char **argv)
 {
