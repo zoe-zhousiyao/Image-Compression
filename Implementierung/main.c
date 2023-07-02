@@ -72,8 +72,12 @@ timeOneVersion(bool print, uint64_t version, uint64_t repetitions, double *time,
 	// Time in seconds.
 	*time = (end.tv_sec - start.tv_sec) + 1e-9 * (end.tv_nsec - start.tv_nsec);
 
-	// todo: Warning if execution time has been less than a seconds -> too few
-	// repetitions to get an accurate measurement.
+	if (*time < 2.0)
+	{
+		printf("WARNING: Total execution time below 2s (%lf), result may be "
+			   "inaccurate.\n",
+			   *time);
+	}
 
 	double avg = *time / (double)repetitions;
 	if (print)
@@ -119,14 +123,21 @@ timeAllVersions(bool print, uint64_t repetitions, double *time,
 		printf("Main implementation is same as -V %llu, result has been copied "
 			   "from there.\n",
 			   mainMapped);
+		for (uint64_t v = 0; v < (uint64_t)__E_VERSION_length; v++)
+		{
+			if (time[v] < 2)
+			{
+				printf("WARNING: Total execution time of `-V %llu` below 2s "
+					   "(%lf), result may be inaccurate.\n",
+					   v, time[v]);
+			}
+		}
 
 		// Print times.
 		printf("Arithmetic mean for each version, %llu repetitions.\n",
 			   repetitions);
 		for (uint64_t v = 0; v < (uint64_t)__E_VERSION_length; v++)
 		{
-			// todo: Warning if execution time has been less than a seconds ->
-			// too few repetitions to get an accurate measurement.
 			double avg = time[v] / (double)repetitions;
 			printf("-V %llu:\t%lf\tseconds.\n", v, avg);
 		}
