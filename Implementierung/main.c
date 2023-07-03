@@ -96,6 +96,7 @@ timeOneVersion(bool print, uint64_t version, uint64_t repetitions, double *time,
  * Version 0 is not timed, since 0 points to another implementation that would
  * get timed twice.
  * Prints arithmetic mean (1/n * SUM(times)) for each version.
+ * Returns non-zero on error.
  */
 int
 timeAllVersions(bool print, uint64_t repetitions, double *time,
@@ -121,9 +122,6 @@ timeAllVersions(bool print, uint64_t repetitions, double *time,
 	time[0] = time[mainMapped];
 	if (print)
 	{
-		printf("Main implementation is same as -V %llu, result has been copied "
-			   "from there.\n",
-			   mainMapped);
 		for (uint64_t v = 0; v < (uint64_t)__E_VERSION_length; v++)
 		{
 			if (time[v] < 2)
@@ -135,6 +133,9 @@ timeAllVersions(bool print, uint64_t repetitions, double *time,
 		}
 
 		// Print times.
+		printf("Main implementation is same as -V %llu, result has been copied "
+			   "from there.\n",
+			   mainMapped);
 		printf("Arithmetic mean for each version, %llu repetitions.\n",
 			   repetitions);
 		for (uint64_t v = 0; v < (uint64_t)__E_VERSION_length; v++)
@@ -165,17 +166,26 @@ generatedTests(void)
 	uint64_t resultLen;
 	uint8_t *rleData =
 		genRleData(&resultLen, width, height, UINT8_MAX, true, 1);
-	uint8_t *result = malloc(stride * height);
+	// aligned_alloc fails when allocating less than the alignment size (at
+	// least on macOS).
+	uint32_t alignedAllocSize = stride * height < 16 ? 16 : stride * height;
+	uint8_t *result = aligned_alloc(16, alignedAllocSize);
+	assert(((size_t)result & 0xF) == 0);
 	if (rleData == NULL || result == NULL)
+	{
+		fprintf(stderr, "Couldn't allocate memory for generated tests.\n");
+		free(rleData);
+		free(result);
+		return 1;
+	}
+	printf("Width: %u\tHeight %u\n", width, height);
+	if (timeAllVersions(true, repetitions, time, rleData, resultLen, width,
+						height, result))
 	{
 		free(rleData);
 		free(result);
 		return 1;
 	}
-
-	printf("Width: %u\tHeight %u\n", width, height);
-	timeAllVersions(true, repetitions, time, rleData, resultLen, width, height,
-					result);
 
 	free(rleData);
 	free(result);
@@ -217,6 +227,8 @@ main(int argc, char **argv)
 		cleanBeforeExitError(settings);
 		return 1;
 	}
+	// Assert image data is 16 Byte aligned.
+	assert(((size_t)image.data & 0xF) == 0);
 
 	// https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader#calculating-surface-stride
 	size_t stride =
@@ -226,10 +238,16 @@ main(int argc, char **argv)
 	size_t uncompressedSize = abs(image.infoHeader.heightPx) * stride;
 
 	// 3. Run
-	uint8_t *uncomprImg = malloc(uncompressedSize);
+	// aligned_alloc fails when allocating less than the alignment size (at
+	// least on macOS).
+	uint32_t alignedAllocSize = uncompressedSize < 16 ? 16 : uncompressedSize;
+	uint8_t *uncomprImg = aligned_alloc(16, alignedAllocSize);
+	// Assert result array is 16 Byte aligned.
+	assert(((size_t)uncomprImg & 0xF) == 0);
 	if (uncomprImg == NULL)
 	{
-		fprintf(stderr, "Couldn't malloc buffer for uncompressed image.\n");
+		fprintf(stderr,
+				"Couldn't aligned_alloc buffer for uncompressed image.\n");
 		cleanBeforeExitError(settings);
 		return 1;
 	}

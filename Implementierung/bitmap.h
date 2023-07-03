@@ -92,6 +92,7 @@ struct Image {
 	struct BmpFileHeader fileHeader;
 	struct BmpInfoHeader infoHeader;
 	struct RGBQuad *colorTable;
+	// 16 Byte aligned
 	uint8_t *data;
 };
 
@@ -115,9 +116,10 @@ int
 writeImage(FILE *fp, struct Image *image, size_t stride);
 
 /* Generate rle8 encoded data that fits into the given image dimensions.
- * Returns malloc'd array. Returns NULL on error. Terminated with `0 1` eof
- * sequence. Data will be skewed since run length blocks will probably be longer
- * than they would be in actual images.
+ * Returns 16B aligned malloc'd array.
+ * Returns NULL on error. Terminated with `0 1` eof sequence.
+ * Data will be skewed since run length blocks will probably be longer than they
+ * would be in actual images.
  *
  * Writes len of resulting array in resultLen.
  * All colors are within 0 <= .. <=

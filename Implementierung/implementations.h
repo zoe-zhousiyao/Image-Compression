@@ -4,6 +4,7 @@
  * position in the file explorer (at least alphabetically).
  *
  * REMINDER:
+ * Arrays are expected to be 16 Byte aligned.
  * all bmp_rld versions take same args:
  * rle_data : run length encoded data as read from file
  * len      : length of rle_data

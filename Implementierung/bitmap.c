@@ -141,10 +141,13 @@ loadBitmapData(FILE *fp, uint32_t offset, uint32_t imageBytes)
 {
 	assert(fp != NULL);
 
-	uint8_t *data = malloc(imageBytes);
+	// aligned_alloc fails when allocating less than the alignment size (at
+	// least on macOS).
+	uint32_t alignedAllocSize = imageBytes < 16 ? 16 : imageBytes;
+	uint8_t *data = aligned_alloc(16, alignedAllocSize);
 	if (data == NULL)
 	{
-		fprintf(stderr, "Could not malloc array for bitmap data.\n");
+		fprintf(stderr, "Could not aligned_alloc array for bitmap data.\n");
 		return NULL;
 	}
 
@@ -531,6 +534,7 @@ genRleData(uint64_t *resultLen, uint32_t width, uint32_t height,
 		return NULL;
 	}
 
+	// Value where i points to is the next position to write to.
 	size_t i = 0;
 	while (pixels != 0)
 	{
@@ -573,19 +577,30 @@ genRleData(uint64_t *resultLen, uint32_t width, uint32_t height,
 		rleData[i + 1] = color;
 		i += 2;
 	}
-	// i is same as length -> shrink / grow rleData to size of complete data,
-	// with the eof sequence.
-	uint8_t *tmp = realloc(rleData, i + 2);
-	if (tmp == NULL)
-	{
-		fprintf(stderr, "Couldn't allocate memory for generated rleData.\n");
-		free(rleData);
-		return NULL;
-	}
-	rleData = tmp;
-	rleData[i] = 0;
-	rleData[i + 1] = 1;
+
+	// Add space for the eof sequence.
 	*resultLen = i + 2;
 
-	return rleData;
+	// aligned_alloc fails when allocating less than the alignment size (at
+	// least on macOS).
+	uint32_t alignedAllocSize = *resultLen < 16 ? 16 : *resultLen;
+	uint8_t *alignedRleData = aligned_alloc(16, alignedAllocSize);
+	assert(((size_t)alignedRleData & 0xF) == 0);
+	if (alignedRleData == NULL)
+	{
+		free(rleData);
+		fprintf(stderr,
+				"Couldn't aligned_alloc memory for generated rleData.\n");
+		return NULL;
+	}
+
+	for (size_t j = 0; j < i; j++)
+	{
+		alignedRleData[j] = rleData[j];
+	}
+	alignedRleData[i] = 0;
+	alignedRleData[i + 1] = 1;
+
+	free(rleData);
+	return alignedRleData;
 }

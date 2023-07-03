@@ -35,6 +35,7 @@ runTests(void)
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 /* Collection of sanity checks that don't make sense to move into other methods.
  */
@@ -132,16 +133,22 @@ versionMainMapped(void)
 void
 bitmapGenRleData(void)
 {
-	uint32_t width = 10;
-	uint32_t height = 10;
+	uint32_t width = 20;
+	uint32_t height = 20;
 	int seed = 5;
 
-	uint64_t ignored;
+	uint64_t ignored = 0;
 
 	uint8_t *t1 = genRleData(&ignored, width, height, UINT8_MAX, true, seed);
 	uint8_t *t2 = genRleData(&ignored, width, height, UINT8_MAX, true, seed);
 	uint8_t *t3 = genRleData(&ignored, width, height, UINT8_MAX, true, seed);
-	assert(t1 != NULL && t2 != NULL && t3 != NULL);
+	if (t1 == NULL || t2 == NULL || t3 == NULL)
+	{
+		free(t1);
+		free(t2);
+		free(t3);
+		assert(false);
+	}
 
 	size_t i = 0;
 	while (true)
