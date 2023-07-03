@@ -141,8 +141,6 @@ naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 		// Marker 2: move write position as specified by next 2 bytes:
 		// "00 02 <horizontal offset from beginning of line> <vertical offset
 		// from xPos>"
-		// todo: how to handle wrapping? When to throw an error? Don't wrap x,
-		// throw when either out of bounds
 		if (rle_data[dataPos] == 2)
 		{
 			if (dataPos + 2 >= len)
@@ -159,10 +157,6 @@ naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			uint16_t newY = yPos + rle_data[dataPos];
 
 			// Comparing against stride doesn't make sense here.
-			/* todo: jumping outside of width might be allowed, since this only
-			 * moves the index, but writing image data wraps automatically (by
-			 * definition) so out of bounds index doesn't get used.
-			 */
 			if (newX >= width || newY >= height)
 			{
 				fprintf(stderr,
