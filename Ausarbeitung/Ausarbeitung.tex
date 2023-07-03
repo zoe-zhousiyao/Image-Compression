@@ -1,7 +1,32 @@
 % Diese Zeile bitte -nicht- aendern.
 \documentclass[course=erap]{aspdoc}
-\usepackage{graphicx}
-\usepackage{verbatim}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% TODO: Ersetzen Sie in den folgenden Zeilen die entsprechenden -Texte-
 %% mit den richtigen Werten.
@@ -18,39 +43,97 @@
 \maketitle
 
 \section{Einleitung}
-In der heutigen Zeit spielt die Bildverarbeitung eine große Rolle.
-Die Kompression und Dekompression
-von Bildern ist eine wichtige Technologie in der Bildverarbeitung und spielt eine entscheidende Rolle bei der digitalen Bildverarbeitung, Speicherung, Übertragung und Anzeige.
-\\Bild-Dekompression ist der Prozess, bei dem die komprimierten Bilddaten in die ursprünglichen Bilddaten zurückgewandelt werden.
-\\Unser Projekt zielt darauf ab, mit der Programmiersprache C BMP-Bilder zu dekomprimieren, die mit dem RLE-Algorithmus komprimiert wurden.
-\\Die Hauptaufgaben dieses Projekts sind wie folgt:
-\begin{itemize}
-    \item Einlesen einer BMP-Datei, um Bilddaten und Metadaten zu erhalten.
-    \item Übergabe der erhaltenen Bilddaten und Metadaten an eine C-Funktion zur Verarbeitung.
-    \item Entkomprimierung der Bilddaten unter Verwendung des RLE-Algorithmus, um unkomprimierte Bilddaten zu erhalten.
-    \item Erstellung einer neuen BMP-Datei und Schreiben der unkomprimierten Bilddaten und Metadaten in diese.
-\end{itemize}
-Im Folgenden zeigen wir, wie das Dekompression von 8rle BMP funktionieren und erklären die Funktionsweise vom RLE-Algorithmus. Dabei gehen wir auf das BMP-Dateiformat ein. Zum Vergleichen unseres Assembly-Codes haben wir eine naive Implementierung in C-Code, sowie eine optimierte Version, die dem Assembly Algorithmus gleicht, genommen. In der Performanzanalyse werden diese Lösungsansätze miteinander verglichen und ausgewertet.
-Abschließend geben wir eine Zusammenfassung unserer Ergebnisse an.
-
+Unter Bilddekompression versteht man als eine Technologie, das komprimierte Bild in seiner ursprünglichen Form wiederherzustellen. Für die Dekomprimierung von Daten stehen verschiedene Algorithmen zur Verfügung. Hier wird die Algorithmus Run-Length-Encoding diskutiert. Gerade in der heutigen Zeit besitzt Themen aus der Bildverarbeitung breites Anwendungsspektrum. Dabei ist die Effizienz der angewendeten Algorithmen von großer Wichtigkeit, wo selbst kleine Unterschiede viel ausmachen können.
+\\Folgende Frage sind während der Analyse zu berücksichtigen: 
+\begin{itemize}	
+\item Was ist die genaue Funktionsweise der Lauflängenkodierung?
+\item Was ist die Dateiformate für unkomprimierte und RLE-komprimierte Bitmaps mit indizierten 8 Bit pro Pixel?
+\item Welcher Algorithmus zum Dekomprimieren von BMP-Grafiken hat die beste Performanz und unter welchen Aspekten?
+\end{itemize} Die vorliegende Ausarbeitung zieht darauf, eine effiziente Implementierung von Dekomprimieren von BMP-Grafik zu finden. Die Performanz der zweien optimierten Ansätzen und der nativen Implementierung wird verglichen. Zwei Ansätzen: 1. Implementierung in C mit parallele Datenverarbeitung: zwei Thread verarbeiten das Pixel-Array gleichzeitig, einer vom Anfang und einer vom Ende. 2. Implementierung in C mit SIMD: …. Es lässt sich schlussfolgern, (dass die durchgeführten Optimierungen einigermaßen gelungen sind.) dass die Laufzeit der optimierten Algorithmus schneller sind als die des traditionellen Algorithmus.
 
 \section{Lösungsansatz}
-\subsection{BMP-Grafiken}
-
-\subsection{Run-Length-Encoding}
-
-\subsection{C-Impementierung}
-% TODO: Je nach Aufgabenstellung einen der Begriffe wählen
-\section{Korrektheit/Genauigkeit}
-
-
-\section{Performanzanalyse}
-
-    \begin{figure}[!ht]
-        \centering  \includegraphics[width=0.3\textwidth]{BMP5.jpg}
+Im nächsten Abschnitt werden sowohl die Konzepte als auch die konkrete Implementierung des Bilddekompressionsalgorithmus genauer betrachtet.
+Die Aufgabe des praktischen Teils des Projekts besteht darin, eine komprimierte Bitmap einzulesen und sie mit Hilfe des RLE-Algorithmus in eine unkomprimierte Bitmap umzuwandeln.
+\\Die Funktion nimmt dabei einen Pointer auf die lauflängenkodierten Pixelwerte,
+sowie weitere Metadaten als Parameter und schreibt die unkomprimierten
+Pixelwerte in das dafür vorgesehene Array. 
+\subsection{Konzepte}
+\subsubsection{Bitmap file Format}
+Windows Bitmap (BMP) ist ein Dateiformat für die Speicherung von Bildern auf Windows-Betriebssystemen. Es wurde von Microsoft entwickelt und ist ein weit verbreitetes Format zur Darstellung von Grafiken und Fotos. 
+Eine BMP-Datei besteht aus einem Header, der Metadaten wie Bildgröße und Farbtiefe enthält, gefolgt von den eigentlichen Bilddaten. Die Bilddaten werden zeilenweise gespeichert, wobei jede Zeile mit einer speziellen Ausrichtung versehen wird, um die effiziente Speicherung auf einem Medium zu gewährleisten.
+\\Diese Ausarbeitung beschränken sich auf nur die die Dateiformate für unkomprimierte und RLE-komprimierte Bitmaps mit indizierten 8 Bit pro Pixel.
+\subsubsection{Run-Length-Encoding}
+Run Length Encoding (RLE) ist eine einfache Komprimierungsmethode, die in der Datenkompression eingesetzt wird. Es ist ein verlustfreies Kompressionsverfahren, bei dem aufeinanderfolgende Wiederholungen von Daten durch eine einzige Instanz des wiederholten Elements und die Anzahl der Wiederholungen dargestellt werden.
+\\Die Idee hinter RLE besteht darin, dass häufig wiederholte Daten effizienter dargestellt werden können, indem sie durch eine kürzere Darstellung ersetzt werden. Anstatt jede wiederholte Instanz vollständig zu speichern, wird sie durch das wiederholte Element selbst und die Anzahl der Wiederholungen repräsentiert.
+\subsection{Allgemeiner Algorithmus}
+Die Grundidee von native Implementierung besteht darin, die Parameter *rle\_data, die ein mit RLE komprimierte Bitmap Array ist, iterative zu durchgehen und nach RLE umgekehrt in original Bitmap Array zu wandeln.
+\\Wenn das Feld „Compression“ in der Bitmapinfoheader den Wert BI\_RLE8 ist, wird das 8-Bit-Bitmap mit dem Run-Length-Encoding (RLE) Format komprimiert. Dieses Format kann sowohl im encoded- als auch im absoluten Modes komprimieren. Beide Mode können an beliebiger Stelle in derselben Bitmap auftreten:
+\begin{itemize}
+\item Im encoded modus besteht aus zwei Bytes:
+    \begin{itemize}
+        \item Das erste Byte gibt an, wie viele aufeinanderfolgende Pixel mit dem Farbindex aus dem zweiten Byte gezeichnet werden sollen. 
+        \item Das zweite Byte ist Farbeindex, z.B. Die Bedeutung von [03 04] dekomprimiert zu [04 04 04]
+    \end{itemize}
+\item Zusätzlich kann das erste Byte des Paares auf 0 gesetzt werden, um ein Escape-Zeichen anzugeben, das das Ende einer Zeile, das Ende der Bitmap oder einen Delta-Wert angibt, abhängig vom Wert des zweiten Bytes. Die Interpretation des Escapes hängt vom Wert des zweiten Bytes des Paares ab, der einen der folgenden Werte haben kann:
+\item 0: Ende der Zeile
+\item 1: Ende der Bitmap
+\item 2: Delta. Die nach dem Escape folgenden 2 Bytes enthalten einen vorzeichenlosen Wert, der angibt, wie weit der nächste Pixel von der aktuellen Position nach rechts und nach oben verschoben ist. 
+\\Z.B. Die Bedeutung von [00 02 05 01] ist, dass der aktuelle Zeiger 5 Byte nach rechts und dann eine Zeile nach unten geschoben wird, d.h. ein Teil der Pixel wird übersprungen.
+\item Im absoluten Modus ist das erste Byte 0 und das zweite Byte hat einen Wert im Bereich von 03H bis FFH. Das zweite Byte gibt die Anzahl der folgenden Bytes an, wobei jedes Byte einen Farbindex für ein einzelnes Pixel enthält. Wenn das zweite Byte 2 oder weniger beträgt, hat das Escape die gleiche Bedeutung wie im Codierungsmodus.
+\\Im absoluten Modus muss jede Laufzeit mit Nullen aufgefüllt werden, um auf einer 16-Bit-Byte-Grenze zu enden.
+\\z.B. [00 03 45 56 67 00] dekomprimiert zu [45 56 67]. [00 04 39 56 67 12] dekomprimiert zu [39 56 67 12].
+\\Wenn das zweite Byte eine gerade Zahl ist, ist die Struktur wie oben beschrieben.
+\\Wenn das zweite Byte eine ungerade Zahl ist, wird am Ende dieser Dateneinheit eine zusätzliche “00“ angefügt
+\end{itemize}
+Das folgende Beispiel zeigt die hexadezimalen Werte einer komprimierten 8-Bit-Bitmap:
+\begin{figure}[H]
+        \centering  \includegraphics[width=0.6\textwidth]{rle.png}
         \caption{abbildung1}
         \label{fig:enter-label}
     \end{figure}
+\subsection{Impementierung}
+\subsubsection{Naive Ansatz}
+Um den Aufbau der naiven Implementierung deutlich nachvollzuziehen, folgend ist die Pseudo code, die vollständige Code sieht in bmp\_rle in der Datei main.c
+\begin{lstlisting}
+\lstset{style=mystyle}
+void
+bmp_rld(const uint8_t *rle_data,size_t len, size_t width, size_t height, uint8_t *img)
+{
+  for(size_t dataPos = 0; dataPos < len; dataPos++)
+  {
+    if(rle_data[dataPos] != 0)
+    {
+    //write color index to img
+    for(uint8_t i = 0; i < repetitions;i++){...}
+    }
+    dataPos++;
+    //encoded mode(three different markers)
+    //Marker 0: end of line
+    if(rle_data[dataPos] == 0) {...}
+    //Marker 1: end of file
+    if(rle_data[dataPos] == 0) {...}
+    //Marker 2: move write position as specified by the next 2 bytes
+    if(rle_data[dataPos] == 1) {...}
+    //Marker 3-255:absolute mode(copy next n values)
+    if(rle_data[dataPos] == 2) {...}
+    for(uint8_t i = 0; i < rle_data[dataPos]; i++) {...}
+    //points to the padding value
+    if(dataPos %2 == 0) {dataPos++;}
+  }
+}
+\lstinputlisting[language=C]
+\end{lstlisting}
+\subsubsection{Optimierte Ansatz mit parallel Datenverarbeitung}
+\subsubsection{Optimierte Ansatz mit SIMD Idee}
+% TODO: Je nach Aufgabenstellung einen der Begriffe wählen
+\section{Korrektheit}
+In diesem Projekt wird die Korrektheit auseinandersetzen, da RLE ein verlustfreier Kompressionsalgorithmus ist. Die Dekompression erfolgt nach denselben Regeln wie die Kompression, und die wiederhergestellten Daten sind identisch mit den vorher komprimierten Daten, nicht nur ähnlich. Daher reicht "Genauigkeit" in diesem Fall eindeutig nicht aus.
+\\Im Folgenden werden die gewählten Testfälle beschrieben und begründet. 
+Der erste Testfall testet die Funktionalität im Normalfall, das heißt die Eingaben werden zufällig gewählt. Sonderfälle werden durch die folgenden Testfälle abgedeckt.
+\\In zweitem Test wird den Fall behandelt, Die nach dem Escape folgenden 2 Bytes enthalten einen vorzeichenlosen Wert, der angibt, wie weit der nächste Pixel von der aktuellen Position nach rechts und nach oben verschoben ist. [00 02 05 01] ist, dass der aktuelle Zeiger 5 Byte nach rechts und dann eine Zeile nach unten geschoben wird, d.h. ein Teil der Pixel wird übersprungen.
+\section{Performanzanalyse}
+
+    
 
 
 
