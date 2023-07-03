@@ -154,9 +154,9 @@ naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			}
 
 			dataPos++;
-			uint8_t newX = rle_data[dataPos];
+			uint16_t newX = xPos + rle_data[dataPos];
 			dataPos++;
-			uint8_t newY = rle_data[dataPos] + yPos;
+			uint16_t newY = yPos + rle_data[dataPos];
 
 			// Comparing against stride doesn't make sense here.
 			/* todo: jumping outside of width might be allowed, since this only
