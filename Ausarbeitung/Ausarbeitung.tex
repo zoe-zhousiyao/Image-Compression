@@ -67,6 +67,7 @@ Run Length Encoding (RLE) ist eine einfache Komprimierungsmethode, die in der Da
 \\Die Idee hinter RLE besteht darin, dass häufig wiederholte Daten effizienter dargestellt werden können, indem sie durch eine kürzere Darstellung ersetzt werden. Anstatt jede wiederholte Instanz vollständig zu speichern, wird sie durch das wiederholte Element selbst und die Anzahl der Wiederholungen repräsentiert.
 \subsection{Allgemeiner Algorithmus}
 Die Grundidee von native Implementierung besteht darin, die Parameter *rle\_data, die ein mit RLE komprimierte Bitmap Array ist, iterative zu durchgehen und nach RLE umgekehrt in original Bitmap Array zu wandeln.
+\\Unsere Implementations bmp\_rle ein return value haben int als indikator, ob etwas fehlgeschlagen ist. Damit können wir fehlerhaftes Input kriegen und wollen zurückgeben, ob das Dekompression geklappt hat.
 \\Wenn das Feld „Compression“ in der Bitmapinfoheader den Wert BI\_RLE8 ist, wird das 8-Bit-Bitmap mit dem Run-Length-Encoding (RLE) Format komprimiert. Dieses Format kann sowohl im encoded- als auch im absoluten Modes komprimieren. Beide Mode können an beliebiger Stelle in derselben Bitmap auftreten:
 \begin{itemize}
 \item Im encoded modus besteht aus zwei Bytes:
@@ -87,7 +88,7 @@ Die Grundidee von native Implementierung besteht darin, die Parameter *rle\_data
 \end{itemize}
 Das folgende Beispiel zeigt die hexadezimalen Werte einer komprimierten 8-Bit-Bitmap:
 \begin{figure}[H]
-        \centering  \includegraphics[width=0.6\textwidth]{rle.png}
+        \centering  \includegraphics[width=0.6\textwidth]{./img/rle.png}
         \caption{abbildung1}
         \label{fig:enter-label}
     \end{figure}
@@ -95,7 +96,6 @@ Das folgende Beispiel zeigt die hexadezimalen Werte einer komprimierten 8-Bit-Bi
 \subsubsection{Naive Ansatz}
 Um den Aufbau der naiven Implementierung deutlich nachvollzuziehen, folgend ist die Pseudo code, die vollständige Code sieht in bmp\_rle in der Datei main.c
 \begin{lstlisting}
-\lstset{style=mystyle}
 void
 bmp_rld(const uint8_t *rle_data,size_t len, size_t width, size_t height, uint8_t *img)
 {
@@ -121,7 +121,7 @@ bmp_rld(const uint8_t *rle_data,size_t len, size_t width, size_t height, uint8_t
     if(dataPos %2 == 0) {dataPos++;}
   }
 }
-\lstinputlisting[language=C]
+
 \end{lstlisting}
 \subsubsection{Optimierte Ansatz mit parallel Datenverarbeitung}
 \subsubsection{Optimierte Ansatz mit SIMD Idee}
