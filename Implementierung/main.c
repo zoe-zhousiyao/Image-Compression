@@ -148,36 +148,35 @@ timeAllVersions(bool print, uint64_t repetitions, double *time,
 	return 0;
 }
 
-/* Non zero return value when error occurs.
+/* Repetitions need to be adjusted based on image size.
+ * Returns non-zero on error.
  */
 int
-generatedTests(void)
+generatedTest(uint64_t repetitions, uint32_t width, uint32_t height,
+			  bool reseed, unsigned int seed)
 {
 	double time[__E_VERSION_length];
 
-	printf("Running generated tests.\n");
 	// https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader#calculating-surface-stride
-
-	// Repetitions need to be adjusted based on image size.
-	uint64_t repetitions = 6000;
-	uint32_t width = 512;
-	uint32_t height = 512;
 	size_t stride = ((((width * 8) + 31) & ~31) >> 3);
 	uint64_t resultLen;
 	uint8_t *rleData =
-		genRleData(&resultLen, width, height, UINT8_MAX, true, 1);
+		genRleData(&resultLen, width, height, UINT8_MAX, reseed, seed);
 	// aligned_alloc fails when allocating less than the alignment size (at
 	// least on macOS).
 	uint32_t alignedAllocSize = stride * height < 16 ? 16 : stride * height;
 	uint8_t *result = aligned_alloc(16, alignedAllocSize);
-	assert(((size_t)result & 0xF) == 0);
-	if (rleData == NULL || result == NULL)
+	if (rleData == NULL || result == NULL ||
+		posix_memalign((void **)&result, 16, alignedAllocSize))
 	{
-		fprintf(stderr, "Couldn't allocate memory for generated tests.\n");
+		fprintf(
+			stderr,
+			"Couldn't aligned_alloc or posix_memalign for generated tests.\n");
 		free(rleData);
 		free(result);
 		return 1;
 	}
+	assert(((size_t)result & 0xF) == 0);
 	printf("Width: %u\tHeight %u\n", width, height);
 	if (timeAllVersions(true, repetitions, time, rleData, resultLen, width,
 						height, result))
@@ -186,9 +185,27 @@ generatedTests(void)
 		free(result);
 		return 1;
 	}
-
 	free(rleData);
 	free(result);
+	return 0;
+}
+
+/* Non zero return value when error occurs.
+ */
+int
+generatedTests(void)
+{
+	printf("Running generated tests.\n");
+
+	generatedTest(6000, 512, 512, true, 1);
+	printf("\n");
+	generatedTest(4000, 1000, 1000, true, 1);
+	printf("\n");
+	generatedTest(2000, 1920, 1080, true, 1);
+	printf("\n");
+	generatedTest(500, 4000, 4000, true, 1);
+	printf("\n");
+
 	return 0;
 }
 
@@ -244,10 +261,11 @@ main(int argc, char **argv)
 	uint8_t *uncomprImg = aligned_alloc(16, alignedAllocSize);
 	// Assert result array is 16 Byte aligned.
 	assert(((size_t)uncomprImg & 0xF) == 0);
-	if (uncomprImg == NULL)
+	if (uncomprImg == NULL ||
+		posix_memalign((void **)&uncomprImg, 16, alignedAllocSize))
 	{
-		fprintf(stderr,
-				"Couldn't aligned_alloc buffer for uncompressed image.\n");
+		fprintf(stderr, "Couldn't aligned_alloc or posix_memalign for "
+						"uncompressed image.\n");
 		cleanBeforeExitError(settings);
 		return 1;
 	}
