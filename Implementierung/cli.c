@@ -200,7 +200,15 @@ parseArgs(int argc, char **argv)
 		{
 			// no argument
 			const struct VersionManager *versions = getVersions();
-			for (uint64_t i = 0; i < __E_VERSION_length; i++)
+
+			// Compared to following loop: this one loads the map from `-V 0` to
+			// `-V _` automatically from array.
+			printf("-V %" PRIu32 "\t%s\t%s%" PRIu32 "\n",
+				   (unsigned)versions[0].version, versions[0].name,
+				   versions[0].description, (unsigned)getMainVersion());
+
+			// The rest of the array can get iterated as expected.
+			for (uint64_t i = 1; i < __E_VERSION_length; i++)
 			{
 				printf("-V %" PRIu32 "\t%s\t%s\n",
 					   (unsigned)versions[i].version, versions[i].name,

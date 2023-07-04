@@ -3,7 +3,7 @@
 #include <assert.h>
 #include <stdio.h>
 
-/* Main implementation
+/* Naive implementation.
  */
 int
 naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
