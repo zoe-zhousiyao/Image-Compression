@@ -92,7 +92,6 @@ struct Image {
 	struct BmpFileHeader fileHeader;
 	struct BmpInfoHeader infoHeader;
 	struct RGBQuad *colorTable;
-	// 16 Byte aligned
 	uint8_t *data;
 };
 
@@ -116,7 +115,7 @@ int
 writeImage(FILE *fp, struct Image *image, size_t stride);
 
 /* Generate rle8 encoded data that fits into the given image dimensions.
- * Returns 16B aligned malloc'd array.
+ * Returns malloc'd array.
  * Returns NULL on error. Terminated with `0 1` eof sequence.
  * Data will be skewed since run length blocks will probably be longer than they
  * would be in actual images.
@@ -127,7 +126,7 @@ writeImage(FILE *fp, struct Image *image, size_t stride);
  * generated but only if `reseed == true`.
  */
 uint8_t *
-genRleData(uint64_t *resultLen, uint32_t width, uint32_t height, uint8_t colorTableSize, bool reseed,
-		   unsigned int seed);
+genRleData(uint64_t *resultLen, uint32_t width, uint32_t height,
+		   uint8_t colorTableSize, bool reseed, unsigned int seed);
 
 #endif /* BITMAP_H */

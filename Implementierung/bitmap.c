@@ -144,13 +144,10 @@ loadBitmapData(FILE *fp, uint32_t offset, uint32_t imageBytes)
 {
 	assert(fp != NULL);
 
-	// aligned_alloc fails when allocating less than the alignment size (at
-	// least on macOS).
-	uint32_t alignedAllocSize = imageBytes < 16 ? 16 : imageBytes;
-	uint8_t *data = aligned_alloc(16, alignedAllocSize);
-	if (data == NULL || posix_memalign((void **)&data, 16, alignedAllocSize))
+	uint8_t *data = malloc(imageBytes);
+	if (data == NULL)
 	{
-		fprintf(stderr, "Couldn't aligned_alloc or posix_memalign memory.\n");
+		fprintf(stderr, "Couldn't malloc memory.\n");
 		return NULL;
 	}
 
@@ -581,30 +578,17 @@ genRleData(uint64_t *resultLen, uint32_t width, uint32_t height,
 		i += 2;
 	}
 
-	// Add space for the eof sequence.
-	*resultLen = i + 2;
-
-	// aligned_alloc fails when allocating less than the alignment size (at
-	// least on macOS).
-	size_t alignedAllocSize = *resultLen < 16 ? 16 : *resultLen;
-	uint8_t *alignedRleData = aligned_alloc(16, alignedAllocSize);
-	// aligned_alloc fails often on macOS
-	if (alignedRleData == NULL ||
-		posix_memalign((void **)&alignedRleData, 16, alignedAllocSize))
+	uint8_t *tmp = realloc(rleData, i + 2);
+	if (rleData == NULL)
 	{
-		fprintf(stderr, "Couldn't aligned_alloc or posix_memalign memory.\n");
+		fprintf(stderr, "Couldn't malloc memory.\n");
 		free(rleData);
 		return NULL;
 	}
-	assert(((size_t)alignedRleData & 0xF) == 0);
+	rleData = tmp;
+	rleData[i] = 0;
+	rleData[i + 1] = 1;
+	*resultLen = i + 2;
 
-	for (size_t j = 0; j < i; j++)
-	{
-		alignedRleData[j] = rleData[j];
-	}
-	alignedRleData[i] = 0;
-	alignedRleData[i + 1] = 1;
-
-	free(rleData);
-	return alignedRleData;
+	return rleData;
 }

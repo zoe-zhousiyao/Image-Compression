@@ -165,16 +165,10 @@ generatedTest(uint64_t repetitions, uint32_t width, uint32_t height,
 	uint64_t resultLen;
 	uint8_t *rleData =
 		genRleData(&resultLen, width, height, UINT8_MAX, reseed, seed);
-	// aligned_alloc fails when allocating less than the alignment size (at
-	// least on macOS).
-	uint32_t alignedAllocSize = stride * height < 16 ? 16 : stride * height;
-	uint8_t *result = aligned_alloc(16, alignedAllocSize);
-	if (rleData == NULL || result == NULL ||
-		posix_memalign((void **)&result, 16, alignedAllocSize))
+	uint8_t *result = malloc(stride * height);
+	if (rleData == NULL || result == NULL)
 	{
-		fprintf(
-			stderr,
-			"Couldn't aligned_alloc or posix_memalign for generated tests.\n");
+		fprintf(stderr, "Couldn't malloc for generated tests.\n");
 		free(rleData);
 		free(result);
 		return 1;
@@ -247,8 +241,6 @@ main(int argc, char **argv)
 		cleanBeforeExitError(settings);
 		return 1;
 	}
-	// Assert image data is 16 Byte aligned.
-	assert(((size_t)image.data & 0xF) == 0);
 
 	// https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader#calculating-surface-stride
 	size_t stride =
@@ -258,17 +250,10 @@ main(int argc, char **argv)
 	size_t uncompressedSize = abs(image.infoHeader.heightPx) * stride;
 
 	// 3. Run
-	// aligned_alloc fails when allocating less than the alignment size (at
-	// least on macOS).
-	uint32_t alignedAllocSize = uncompressedSize < 16 ? 16 : uncompressedSize;
-	uint8_t *uncomprImg = aligned_alloc(16, alignedAllocSize);
-	// Assert result array is 16 Byte aligned.
-	assert(((size_t)uncomprImg & 0xF) == 0);
-	if (uncomprImg == NULL ||
-		posix_memalign((void **)&uncomprImg, 16, alignedAllocSize))
+	uint8_t *uncomprImg = malloc(uncompressedSize);
+	if (uncomprImg == NULL)
 	{
-		fprintf(stderr, "Couldn't aligned_alloc or posix_memalign for "
-						"uncompressed image.\n");
+		fprintf(stderr, "Couldn't malloc uncompressed image.\n");
 		cleanBeforeExitError(settings);
 		return 1;
 	}
