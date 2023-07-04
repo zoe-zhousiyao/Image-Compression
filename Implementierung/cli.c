@@ -3,6 +3,7 @@
 
 #include <assert.h>
 #include <getopt.h>
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -110,10 +111,10 @@ parseArgs(int argc, char **argv)
 
 			if (v >= (uint64_t)__E_VERSION_length)
 			{
-				fprintf(
-					stderr,
-					"Version -V %llu doesn't exist. Use 0 <= <num> <= %llu.\n",
-					v, (uint64_t)__E_VERSION_length - 1);
+				fprintf(stderr,
+						"Version -V %" PRIu64
+						" doesn't exist. Use 0 <= <num> <= %" PRIu64 ".\n",
+						v, (uint64_t)__E_VERSION_length - 1);
 				settings.exit = true;
 				settings.exitCode = EXIT_FAILURE;
 				return settings;
@@ -201,8 +202,9 @@ parseArgs(int argc, char **argv)
 			const struct VersionManager *versions = getVersions();
 			for (uint64_t i = 0; i < __E_VERSION_length; i++)
 			{
-				printf("-V %u\t%s\t%s\n", (unsigned)versions[i].version,
-					   versions[i].name, versions[i].description);
+				printf("-V %" PRIu32 "\t%s\t%s\n",
+					   (unsigned)versions[i].version, versions[i].name,
+					   versions[i].description);
 			}
 			settings.exit = true;
 			settings.exitCode = EXIT_SUCCESS;

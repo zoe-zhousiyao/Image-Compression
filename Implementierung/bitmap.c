@@ -1,6 +1,7 @@
 #include "bitmap.h"
 
 #include <assert.h>
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stdlib.h>
 
@@ -107,17 +108,19 @@ loadColorTable(FILE *fp, uint32_t numColors, uint32_t fileHeaderSize,
 		uint8_t buf[4] = {0};
 		if (fread(buf, 1, 4, fp) != 4)
 		{
-			fprintf(
-				stderr,
-				"Couldn't read color table entry `%d` (count starts at 0)\n",
-				i);
+			fprintf(stderr,
+					"Couldn't read color table entry `%" PRId32
+					"` (count starts at 0)\n",
+					i);
 			free(colors);
 			return NULL;
 		}
 		if (buf[3] != 0)
 		{
 			fprintf(stderr,
-					"Reserved value in color table entry %d was not 0.\n", i);
+					"Reserved value in color table entry %" PRId32
+					" was not 0.\n",
+					i);
 			free(colors);
 			return NULL;
 		}
@@ -360,10 +363,10 @@ loadImage(FILE *fp, struct Image *img)
 	}
 	if (nullable.unsigned32 > 256)
 	{
-		fprintf(
-			stderr,
-			"Info header `clrUsed` has to be within 0 <= .. <= 2^8. Is: %u\n",
-			nullable.unsigned32);
+		fprintf(stderr,
+				"Info header `clrUsed` has to be within 0 <= .. <= 2^8. Is: "
+				"%" PRIu32 "\n",
+				nullable.unsigned32);
 		return 1;
 	}
 	img->infoHeader.numColors =
@@ -380,7 +383,7 @@ loadImage(FILE *fp, struct Image *img)
 	{
 		fprintf(stderr,
 				"Info header `clrImportant` has to be within 0 <= .. <= 2^8. "
-				"Is %u\n",
+				"Is %" PRIu32 "\n",
 				nullable.unsigned32);
 	}
 	img->infoHeader.numColorsImportant =

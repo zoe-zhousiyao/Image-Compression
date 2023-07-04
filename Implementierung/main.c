@@ -6,6 +6,7 @@
 #include "versions.h"
 
 #include <assert.h>
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -126,22 +127,24 @@ timeAllVersions(bool print, uint64_t repetitions, double *time,
 		{
 			if (time[v] < 2)
 			{
-				printf("WARNING: Total execution time of `-V %llu` below 2s "
+				printf("WARNING: Total execution time of `-V %" PRIu64
+					   "` below 2s "
 					   "(%lf), result may be inaccurate.\n",
 					   v, time[v]);
 			}
 		}
 
 		// Print times.
-		printf("Main implementation is same as -V %llu, result has been copied "
+		printf("Main implementation is same as -V %" PRIu64
+			   ", result has been copied "
 			   "from there.\n",
 			   mainMapped);
-		printf("Arithmetic mean for each version, %llu repetitions.\n",
+		printf("Arithmetic mean for each version, %" PRIu64 " repetitions.\n",
 			   repetitions);
 		for (uint64_t v = 0; v < (uint64_t)__E_VERSION_length; v++)
 		{
 			double avg = time[v] / (double)repetitions;
-			printf("-V %llu:\t%lf\tseconds.\n", v, avg);
+			printf("-V %" PRIu64 ":\t%lf\tseconds.\n", v, avg);
 		}
 	}
 
@@ -177,7 +180,7 @@ generatedTest(uint64_t repetitions, uint32_t width, uint32_t height,
 		return 1;
 	}
 	assert(((size_t)result & 0xF) == 0);
-	printf("Width: %u\tHeight %u\n", width, height);
+	printf("Width: %" PRIu32 "\tHeight %" PRIu32 "\n", width, height);
 	if (timeAllVersions(true, repetitions, time, rleData, resultLen, width,
 						height, result))
 	{
