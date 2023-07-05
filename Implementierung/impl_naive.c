@@ -43,14 +43,9 @@ naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 		// more bytes, gets another check).
 		if (dataPos + 1 >= len)
 		{
-			// We have to check this, since we can't trust input, and
-			// reading outside might crash our program.
-			if (dataPos >= len)
-			{
-				fprintf(stderr, "rle8 contains bad data (read outside of data "
-								"array). Stopping execution.\n");
-				return 1;
-			}
+			fprintf(stderr, "rle8 contains bad data (read outside of data "
+							"array). Stopping execution.\n");
+			return 1;
 		}
 
 		// run length
