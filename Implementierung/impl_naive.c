@@ -58,9 +58,10 @@ naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			{
 				if (yPos >= height)
 				{
-					fprintf(stderr,
-							"rle8 contains bad data (write outside of "
-							"uncompressed image height). Stopping execution.\n");
+					fprintf(
+						stderr,
+						"rle8 contains bad data (write outside of "
+						"uncompressed image height). Stopping execution.\n");
 					return 1;
 				}
 
