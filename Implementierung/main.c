@@ -155,15 +155,15 @@ timeAllVersions(bool print, uint64_t repetitions, double *time,
  */
 int
 generatedTest(uint64_t repetitions, uint32_t width, uint32_t height,
-			  bool reseed, unsigned int seed)
+			  uint8_t maxRleLen, bool reseed, unsigned int seed)
 {
 	double time[__E_VERSION_length];
 
 	// https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader#calculating-surface-stride
 	size_t stride = ((((width * 8) + 31) & ~31) >> 3);
 	uint64_t resultLen;
-	uint8_t *rleData =
-		genRleData(&resultLen, width, height, UINT8_MAX, reseed, seed);
+	uint8_t *rleData = genRleData(&resultLen, width, height, UINT8_MAX,
+								  maxRleLen, reseed, seed);
 	uint8_t *result = malloc(stride * height);
 	if (rleData == NULL || result == NULL)
 	{
@@ -189,17 +189,17 @@ generatedTest(uint64_t repetitions, uint32_t width, uint32_t height,
 /* Non zero return value when error occurs.
  */
 int
-generatedTests(void)
+generatedTests(uint8_t maxRleLen)
 {
 	printf("Running generated tests.\n");
 
-	generatedTest(6000, 512, 512, true, 1);
+	generatedTest(6000, 512, 512, maxRleLen, true, 1);
 	printf("\n");
-	generatedTest(4000, 1000, 1000, true, 1);
+	generatedTest(4000, 1000, 1000, maxRleLen, true, 1);
 	printf("\n");
-	generatedTest(2000, 1920, 1080, true, 1);
+	generatedTest(2000, 1920, 1080, maxRleLen, true, 1);
 	printf("\n");
-	generatedTest(500, 4000, 4000, true, 1);
+	generatedTest(500, 4000, 4000, maxRleLen, true, 1);
 	printf("\n");
 
 	return 0;
@@ -221,7 +221,7 @@ main(int argc, char **argv)
 
 	if (settings.test)
 	{
-		if (generatedTests())
+		if (generatedTests(settings.testMaxRleLen))
 		{
 			cleanBeforeExitError(settings);
 			return 1;

@@ -115,10 +115,13 @@ int
 writeImage(FILE *fp, struct Image *image, size_t stride);
 
 /* Generate rle8 encoded data that fits into the given image dimensions.
+ * Only rle, not encoded and/or absolute mode.
  * Returns malloc'd array.
  * Returns NULL on error. Terminated with `0 1` eof sequence.
  * Data will be skewed since run length blocks will probably be longer than they
  * would be in actual images.
+ * maxRleLen is to generate tests where no series of bytes exceed this value.
+ *   -> maxRleLen = 0 deactivates upperLimit (-> uint8 max)
  *
  * Writes len of resulting array in resultLen.
  * All colors are within 0 <= .. <=
@@ -127,6 +130,7 @@ writeImage(FILE *fp, struct Image *image, size_t stride);
  */
 uint8_t *
 genRleData(uint64_t *resultLen, uint32_t width, uint32_t height,
-		   uint8_t colorTableSize, bool reseed, unsigned int seed);
+		   uint8_t colorTableSize, uint64_t maxRleLen, bool reseed,
+		   unsigned int seed);
 
 #endif /* BITMAP_H */

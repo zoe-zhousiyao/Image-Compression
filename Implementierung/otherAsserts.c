@@ -139,9 +139,9 @@ bitmapGenRleData(void)
 
 	uint64_t ignored = 0;
 
-	uint8_t *t1 = genRleData(&ignored, width, height, UINT8_MAX, true, seed);
-	uint8_t *t2 = genRleData(&ignored, width, height, UINT8_MAX, true, seed);
-	uint8_t *t3 = genRleData(&ignored, width, height, UINT8_MAX, true, seed);
+	uint8_t *t1 = genRleData(&ignored, width, height, UINT8_MAX, 0, true, seed);
+	uint8_t *t2 = genRleData(&ignored, width, height, UINT8_MAX, 0, true, seed);
+	uint8_t *t3 = genRleData(&ignored, width, height, UINT8_MAX, 0, true, seed);
 	if (t1 == NULL || t2 == NULL || t3 == NULL)
 	{
 		free(t1);

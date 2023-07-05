@@ -40,6 +40,10 @@ struct Settings {
 	// Run tests (algorithms for correctness, not unittests).
 	bool test;
 
+	// The are about evenly distributed in the generated data, between 1 and
+	// this value inclusive.
+	uint8_t testMaxRleLen;
+
 	// Output is handled locally. This indicates to caller if (and how) program
 	// should exit.
 	bool exit;

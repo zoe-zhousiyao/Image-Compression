@@ -29,7 +29,11 @@ fprintUsage(FILE *f, const char *progName)
 "  -o, --output <path>          Create uncompressed bmp file at `path`. Fails if\n"
 "                               file already exists. If the program doesn't\n"
 "                               terminate succesfully, the file doesn't persist.\n"
-"  -t, --test                   Test algorithms with generated data.\n"
+"  -t, --test                   Test algorithms with generated data (no encoded/\n"
+"                               absolute mode, only run length encoded). Evenly\n"
+"                               distributed between 1 and 255 (inclusive).\n"
+"      --testRleLen <uint8_t>   Generated data has runs of length [1, n].\n"
+"                               Sets -t flag.\n"
 "  -l, --list                   List available implementations.\n\n"
 "Notes:\n"
 "  <type>  describes a required argument of <type>\n"
@@ -194,6 +198,48 @@ parseArgs(int argc, char **argv)
 		{
 			// no argument
 			settings.test = true;
+		}
+		else if (strcmp(argv[index], "--testRleLen") == 0)
+		{
+			// no argument
+			index++;
+			if (index >= argc)
+			{
+				fprintf(stderr,
+						"Missing required argument: --genRleData <uint8_t>\n");
+				settings.exit = true;
+				settings.exitCode = EXIT_FAILURE;
+				return settings;
+			}
+
+			char *endptr = NULL;
+			uint64_t v = strtoull(argv[index], &endptr, 10);
+			if (v == 0 && argv[index] == endptr)
+			{
+				fprintf(stderr,
+						"Could not parse --genRleData <uint8_t>: `%s`\n",
+						argv[index]);
+				settings.exit = true;
+				settings.exitCode = EXIT_FAILURE;
+				return settings;
+			}
+			if (v > UINT8_MAX)
+			{
+				fprintf(stderr, "--genRleData is of bounds, max is 255.\n");
+				settings.exit = true;
+				settings.exitCode = EXIT_FAILURE;
+				return settings;
+			}
+			if (v == 0)
+			{
+				fprintf(stderr, "--genRleData needs to be greater than 0.\n");
+				settings.exit = true;
+				settings.exitCode = EXIT_FAILURE;
+				return settings;
+			}
+
+			settings.test = true;
+			settings.testMaxRleLen = v;
 		}
 		else if (strcmp(argv[index], "--list") == 0 ||
 				 strcmp(argv[index], "-l") == 0)

@@ -509,7 +509,8 @@ writeImage(FILE *fp, struct Image *img, size_t stride)
 
 uint8_t *
 genRleData(uint64_t *resultLen, uint32_t width, uint32_t height,
-		   uint8_t colorTableSize, bool reseed, unsigned int seed)
+		   uint8_t colorTableSize, uint64_t maxRleLength, bool reseed,
+		   unsigned int seed)
 {
 	assert(resultLen != NULL);
 	assert(width > 0 && height > 0);
@@ -541,6 +542,10 @@ genRleData(uint64_t *resultLen, uint32_t width, uint32_t height,
 		// int has to be at least 16 bits.
 		int r = rand();
 		uint8_t repetitions = r & 0xFF;
+		if (maxRleLength != 0)
+		{
+			repetitions %= maxRleLength;
+		}
 		if (repetitions == 0)
 		{
 			// Prevent switching to encoded mode.
