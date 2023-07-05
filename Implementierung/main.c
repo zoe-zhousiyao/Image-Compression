@@ -67,7 +67,6 @@ timeOneVersion(bool print, uint64_t version, uint64_t repetitions, double *time,
 
 	if (error)
 	{
-		fprintf(stderr, "Error in benchmark.\n");
 		return 1;
 	}
 
