@@ -3,56 +3,39 @@
 #include <assert.h>
 #include <stdio.h>
 
-/* Do one bound check for all pixels that are encoded in a block: `5 5` now
- * checks if xPos + 5 is within bounds, not 5 times xPos + 1.
- * (similar, example isn't exactly correct)
+/* Single bound check for any write operation, instead of one per pixel.
+ * -> if (target within range) => for (from; from < target; from++)
+ * Additionally: in the undefined place between width and stride, we will
+ * not necessarily write 0, but whatever allows us to reduce if-statements,
+ * since we precalculate the final index.
  */
 int
 runLengthBoundCheck(const uint8_t *rle_data, size_t len, size_t width,
 					size_t height, uint8_t *img)
 {
+	// (Many comments deleted for code readability, changes are summed up in
+	// method description)
 	assert(rle_data != NULL);
 	assert(len > 0);
 	assert(width > 0);
 	assert(height > 0);
 	assert(img != NULL);
 
-	// Naive implementation.
-	// Undefined values get set to 0, since 0 is guaranteed to exist in the
-	// color table (it has to contain at least 1 color).
-	// example: encoded mode reads `end of line` but line actually continues
-
 	// https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader#calculating-surface-stride
-	// 8 bits per pixel (position in color table)
-	// stride = row length; values after width are ignored and used for padding.
 	size_t stride = ((((width * 8) + 31) & ~31) >> 3);
 
-	// Point so that (x,y) is not yet written to.
-	// Before writing, both x and y have to be checked if they are within img.
-	// Check with `yPos >= dimension` since it's possible to move yPos by more
-	// than 1 so using `==` doesn't catch all possible bad inputs. xPos gets
-	// wrapped in most cases, but if needs to be checked, remember checking
-	// against `stride` and not `width`.
 	size_t xPos = 0;
 	size_t yPos = 0;
 
 	for (size_t dataPos = 0; dataPos < len; dataPos++)
 	{
-		// Invariant checking helps with debugging (0 cost when NDEBUG).
 		assert(dataPos % 2 == 0);
 
-		// We will have to read at least one more byte (one case has to read 3
-		// more bytes, gets another check).
 		if (dataPos + 1 >= len)
 		{
-			// We have to check this, since we can't trust input, and
-			// reading outside might crash our program.
-			if (dataPos >= len)
-			{
-				fprintf(stderr, "rle8 contains bad data (read outside of data "
-								"array). Stopping execution.\n");
-				return 1;
-			}
+			fprintf(stderr, "rle8 contains bad data (read outside of data "
+							"array). Stopping execution.\n");
+			return 1;
 		}
 
 		// run length
@@ -61,43 +44,43 @@ runLengthBoundCheck(const uint8_t *rle_data, size_t len, size_t width,
 			uint8_t repetitions = rle_data[dataPos];
 			dataPos++;
 
-			for (uint8_t i = 0; i < repetitions; i++)
+			/* If newX doesn't point to the end of a line (behind the last
+			 * element: newX % width == 0) we do automatic wrapping.
+			 * Otherwise it may be followed by a eol where we already wrapped,
+			 * so we would falsely insert an * empty line instead of just
+			 * terminating the current one.
+			 * If we haven't wrapped one line, increase newY by one less.
+			 */
+			size_t newX = xPos + repetitions;
+			size_t newY = yPos + (newX / width);
+			if (newX % width != 0)
 			{
-				if (yPos >= height)
-				{
-					fprintf(stderr,
-							"rle8 contains bad data (write outside of "
-							"uncompressed image height). Stopping execution.");
-					return 1;
-				}
-
-				// Lines have to wrap automatically, without explicit EOL.
-				if (xPos >= width)
-				{
-					// Write value to arr to prevent UB when reading.
-					for (; xPos < stride; xPos++)
-					{
-						// Value is undefined.
-						img[yPos * stride + xPos] = 0;
-					}
-
-					// Increment height and wrap (and test out of bounds).
-					xPos = 0;
-					yPos++;
-					// Again, 0 trust into input files.
-					if (yPos >= height)
-					{
-						fprintf(stderr, "rle8 contains bad data (write outside "
-										"of uncompressed image dimensions). "
-										"Stopping execution.\n");
-						return 1;
-					}
-				}
-
-				// Write color index to img.
-				img[yPos * stride + xPos] = rle_data[dataPos];
-				xPos++;
+				// Wrap newX
+				newX = newX % width;
 			}
+			else
+			{
+				// Undo 1 wrap that didn't happen.
+				newY = newY - 1;
+			}
+
+			// If newY == height && newX == 0, writing will be within bounds.
+			if (newY >= height && newX > 0)
+			{
+				fprintf(stderr,
+						"rle8 contains bad data (write outside of "
+						"uncompressed image height). Stopping execution.\n");
+				return 1;
+			}
+
+			size_t finalPos = newY * stride + newX;
+			for (size_t i = yPos * stride + xPos; i < finalPos; i++)
+			{
+				img[i] = rle_data[dataPos];
+			}
+			yPos = newY;
+			xPos = newX;
+
 			continue;
 		}
 
@@ -130,12 +113,9 @@ runLengthBoundCheck(const uint8_t *rle_data, size_t len, size_t width,
 		{
 			// Fill img with 0 (value undefined) to prevent reading from memory
 			// that hasn't been written to.
-			for (; yPos < height; yPos++)
+			for (size_t i = yPos * stride + xPos; i < height * stride; i++)
 			{
-				for (; xPos < stride; xPos++)
-				{
-					img[yPos * stride + xPos] = 0;
-				}
+				img[i] = 0;
 			}
 			return 0;
 		}
@@ -168,18 +148,10 @@ runLengthBoundCheck(const uint8_t *rle_data, size_t len, size_t width,
 			}
 
 			// Prevent reading from memory that hasn't been written to.
-			for (; yPos < newY; yPos++)
+			size_t target = newY * stride + newX;
+			for (size_t i = yPos * stride + xPos; i < target; i++)
 			{
-				for (; xPos < stride; xPos++)
-				{
-					img[yPos * stride + xPos] = 0;
-				}
-				xPos = 0;
-			}
-			// In final row (y): only write until newX
-			for (; xPos < newX; xPos++)
-			{
-				img[yPos * stride + xPos] = 0;
+				img[i] = 0;
 			}
 			continue;
 		}
