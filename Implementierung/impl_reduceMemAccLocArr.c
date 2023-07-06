@@ -3,13 +3,15 @@
 #include <assert.h>
 #include <stdio.h>
 
-/* Load rle_data values into local variable explicitly to reduce memory access,
- * should it not be optimized anyways.
- * No other changes to naive implementation -> reduce comments for readability.
+/* Load rle_data values into array stored on stack to compare local array
+ * performance vs variable performance (would enable loading in 16 B chunks).
+ * Tested loading absolute mode values into array in a seperate loop too, that
+ * makes it worse.
+ * No other changes to reduceMemAccess.
  */
 int
 reducedMemAccLocArr(const uint8_t *rle_data, size_t len, size_t width,
-				 size_t height, uint8_t *img)
+					size_t height, uint8_t *img)
 {
 	assert(rle_data != NULL);
 	assert(len > 0);
@@ -24,6 +26,7 @@ reducedMemAccLocArr(const uint8_t *rle_data, size_t len, size_t width,
 
 	size_t xPos = 0;
 	size_t yPos = 0;
+	uint8_t loadedRle[2];
 
 	for (size_t dataPos = 0; dataPos < len; dataPos++)
 	{
@@ -37,13 +40,13 @@ reducedMemAccLocArr(const uint8_t *rle_data, size_t len, size_t width,
 			return 1;
 		}
 
-		uint8_t repetitions = rle_data[dataPos++];
-		uint8_t color = rle_data[dataPos];
+		loadedRle[0] = rle_data[dataPos++];
+		loadedRle[1] = rle_data[dataPos];
 
 		// run length
-		if (repetitions != 0)
+		if (loadedRle[0] != 0)
 		{
-			for (uint8_t i = 0; i < repetitions; i++)
+			for (uint8_t i = 0; i < loadedRle[0]; i++)
 			{
 				if (yPos >= height)
 				{
@@ -78,16 +81,16 @@ reducedMemAccLocArr(const uint8_t *rle_data, size_t len, size_t width,
 				}
 
 				// Write color index to img.
-				img[yPos * stride + xPos] = color;
+				img[yPos * stride + xPos] = loadedRle[1];
 				xPos++;
 			}
 			continue;
 		}
 
-		// encoded mode (3 different markers) (color contains the marker)
+		// encoded mode (3 different markers) (loadedRle[1] contains the marker)
 
 		// Marker 0: end of line
-		if (color == 0)
+		if (loadedRle[1] == 0)
 		{
 			if (yPos >= height)
 			{
@@ -108,7 +111,7 @@ reducedMemAccLocArr(const uint8_t *rle_data, size_t len, size_t width,
 		}
 
 		// Marker 1: end of file
-		if (color == 1)
+		if (loadedRle[1] == 1)
 		{
 			// Fill img with 0 (value undefined) to prevent reading from memory
 			// that hasn't been written to.
@@ -125,7 +128,7 @@ reducedMemAccLocArr(const uint8_t *rle_data, size_t len, size_t width,
 		// Marker 2: move write position as specified by next 2 bytes:
 		// "00 02 <horizontal offset from beginning of line> <vertical offset
 		// from xPos>"
-		if (color == 2)
+		if (loadedRle[1] == 2)
 		{
 			if (dataPos + 2 >= len)
 			{
@@ -167,14 +170,14 @@ reducedMemAccLocArr(const uint8_t *rle_data, size_t len, size_t width,
 		}
 
 		// Marker 3-255: absolute mode (copy next n values)
-		if (dataPos + color >= len)
+		if (dataPos + loadedRle[1] >= len)
 		{
 			fprintf(stderr, "rle8 contains bad data (absolute mode reads "
 							"outside of image). Stopping execution.\n");
 			return 1;
 		}
 		// Increment dataPos after all values are copied.
-		for (uint8_t i = 0; i < color; i++)
+		for (uint8_t i = 0; i < loadedRle[1]; i++)
 		{
 			if (xPos >= width)
 			{
@@ -197,7 +200,7 @@ reducedMemAccLocArr(const uint8_t *rle_data, size_t len, size_t width,
 			img[yPos * stride + xPos] = rle_data[dataPos + i + 1];
 			xPos++;
 		}
-		dataPos += color;
+		dataPos += loadedRle[1];
 
 		// absolute mode is padded to achieve 2 Byte alignment. for loop will
 		// increment again, so this check is inverted (we need to align with odd
