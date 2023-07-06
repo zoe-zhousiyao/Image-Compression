@@ -1,7 +1,11 @@
 CC = gcc
 CFLAGS = --std=c17 -Wall -Wextra -Wpedantic
 
-FILES = main cli bitmap otherAsserts versions impl_naive impl_runLengthBoundCheck impl_reduceMemAccess
+FILES = main cli bitmap otherAsserts versions \
+	impl_naive \
+	impl_runLengthBoundCheck \
+	impl_reduceMemAccess \
+	impl_reduceMemAccLocArr
 
 SRC_DIR = Implementierung/
 SOURCES = $(FILES:%=$(SRC_DIR)%.c)

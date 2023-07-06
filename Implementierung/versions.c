@@ -4,7 +4,7 @@
 const struct VersionManager versions[__E_VERSION_length] = {
 	// todo: At the very end: confirm function is mapped correctly!
 	{E_VERSION_0, "Default Implementation",
-	 "Fastest in most scenarios, same as ", reducedMemAccess},
+	 "Fastest in most scenarios, same as ", naive},
 
 	{E_VERSION_1, "Naive Implementation",
 	 "Easy to write, no optimization effort", naive},
@@ -14,6 +14,9 @@ const struct VersionManager versions[__E_VERSION_length] = {
 
 	{E_VERSION_3, "Reduced memory access",
 	 "Improve naive: Load data from array to local vars", reducedMemAccess},
+	 
+	 {E_VERSION_4, "As V3, local array",
+	 "Compare local vars vs local array", reducedMemAccLocArr},
 
 };
 

@@ -12,6 +12,7 @@ enum AvailableVersions {
 	E_VERSION_1,	 // Naive Implementation.
 	E_VERSION_2,	 // Precalc Implementation.
 	E_VERSION_3,	 // Reduced Memory Access Implementation.
+	E_VERSION_4,	 // Same as V3, but store in local array.
 
 	// Has to be last member. Use to iterate over enum values:
 	// while(i < __E_VERSION_length) { cast: (enum AvailableVersions) i; }
