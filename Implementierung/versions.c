@@ -10,8 +10,11 @@ const struct VersionManager versions[__E_VERSION_length] = {
 	 "Easy to write, no optimization effort", naive},
 
 	{E_VERSION_2, "Run length bound check",
-	 "Improve naive: Boundcheck pixel groups instead of each pixel",
-	 runLengthBoundCheck},
+	 "Improve naive: Boundcheck pixel groups", runLengthBoundCheck},
+
+	{E_VERSION_3, "Reduced memory access",
+	 "Improve naive: Load data from array to local vars", reducedMemAccess},
+
 };
 
 const struct VersionManager *
