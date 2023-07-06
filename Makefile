@@ -5,7 +5,8 @@ FILES = main cli bitmap otherAsserts versions \
 	impl_naive \
 	impl_runLengthBoundCheck \
 	impl_reduceMemAccess \
-	impl_reduceMemAccLocArr
+	impl_reduceMemAccLocArr \
+	impl_reduceMemAccessSimd
 
 SRC_DIR = Implementierung/
 SOURCES = $(FILES:%=$(SRC_DIR)%.c)
