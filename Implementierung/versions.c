@@ -4,7 +4,7 @@
 const struct VersionManager versions[__E_VERSION_length] = {
 	// todo: At the very end: confirm function is mapped correctly!
 	{E_VERSION_0, "Default Implementation",
-	 "Fastest in most scenarios, same as ", runLengthBoundCheck},
+	 "Fastest in most scenarios, same as ", reducedMemAccess},
 
 	{E_VERSION_1, "Naive Implementation",
 	 "Easy to write, no optimization effort", naive},

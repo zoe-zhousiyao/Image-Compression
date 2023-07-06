@@ -3,11 +3,13 @@
 #include <assert.h>
 #include <stdio.h>
 
-/* Naive implementation.
+/* Load rle_data values into local variable explicitly to reduce memory access,
+ * should it not be optimized anyways.
+ * No other changes to naive implementation -> reduce comments for readability.
  */
 int
-reducedMemAccess(const uint8_t *rle_data, size_t len, size_t width, size_t height,
-	  uint8_t *img)
+reducedMemAccess(const uint8_t *rle_data, size_t len, size_t width,
+				 size_t height, uint8_t *img)
 {
 	assert(rle_data != NULL);
 	assert(len > 0);
@@ -15,22 +17,11 @@ reducedMemAccess(const uint8_t *rle_data, size_t len, size_t width, size_t heigh
 	assert(height > 0);
 	assert(img != NULL);
 
-	// Naive implementation.
-	// Undefined values get set to 0, since 0 is guaranteed to exist in the
-	// color table (it has to contain at least 1 color).
-	// example: encoded mode reads `end of line` but line actually continues
-
 	// https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapinfoheader#calculating-surface-stride
 	// 8 bits per pixel (position in color table)
 	// stride = row length; values after width are ignored and used for padding.
 	size_t stride = ((((width * 8) + 31) & ~31) >> 3);
 
-	// Point so that (x,y) is not yet written to.
-	// Before writing, both x and y have to be checked if they are within img.
-	// Check with `yPos >= dimension` since it's possible to move yPos by more
-	// than 1 so using `==` doesn't catch all possible bad inputs. xPos gets
-	// wrapped in most cases, but if needs to be checked, remember checking
-	// against `stride` and not `width`.
 	size_t xPos = 0;
 	size_t yPos = 0;
 
@@ -39,8 +30,6 @@ reducedMemAccess(const uint8_t *rle_data, size_t len, size_t width, size_t heigh
 		// Invariant checking helps with debugging (0 cost when NDEBUG).
 		assert(dataPos % 2 == 0);
 
-		// We will have to read at least one more byte (one case has to read 3
-		// more bytes, gets another check).
 		if (dataPos + 1 >= len)
 		{
 			fprintf(stderr, "rle8 contains bad data (read outside of data "
@@ -48,12 +37,12 @@ reducedMemAccess(const uint8_t *rle_data, size_t len, size_t width, size_t heigh
 			return 1;
 		}
 
-		// run length
-		if (rle_data[dataPos] != 0)
-		{
-			uint8_t repetitions = rle_data[dataPos];
-			dataPos++;
+		uint8_t repetitions = rle_data[dataPos++];
+		uint8_t color = rle_data[dataPos];
 
+		// run length
+		if (repetitions != 0)
+		{
 			for (uint8_t i = 0; i < repetitions; i++)
 			{
 				if (yPos >= height)
@@ -89,17 +78,16 @@ reducedMemAccess(const uint8_t *rle_data, size_t len, size_t width, size_t heigh
 				}
 
 				// Write color index to img.
-				img[yPos * stride + xPos] = rle_data[dataPos];
+				img[yPos * stride + xPos] = color;
 				xPos++;
 			}
 			continue;
 		}
 
-		// encoded mode (3 different markers)
-		dataPos++;
+		// encoded mode (3 different markers) (color contains the marker)
 
 		// Marker 0: end of line
-		if (rle_data[dataPos] == 0)
+		if (color == 0)
 		{
 			if (yPos >= height)
 			{
@@ -120,7 +108,7 @@ reducedMemAccess(const uint8_t *rle_data, size_t len, size_t width, size_t heigh
 		}
 
 		// Marker 1: end of file
-		if (rle_data[dataPos] == 1)
+		if (color == 1)
 		{
 			// Fill img with 0 (value undefined) to prevent reading from memory
 			// that hasn't been written to.
@@ -137,7 +125,7 @@ reducedMemAccess(const uint8_t *rle_data, size_t len, size_t width, size_t heigh
 		// Marker 2: move write position as specified by next 2 bytes:
 		// "00 02 <horizontal offset from beginning of line> <vertical offset
 		// from xPos>"
-		if (rle_data[dataPos] == 2)
+		if (color == 2)
 		{
 			if (dataPos + 2 >= len)
 			{
@@ -179,14 +167,14 @@ reducedMemAccess(const uint8_t *rle_data, size_t len, size_t width, size_t heigh
 		}
 
 		// Marker 3-255: absolute mode (copy next n values)
-		if (dataPos + rle_data[dataPos] >= len)
+		if (dataPos + color >= len)
 		{
 			fprintf(stderr, "rle8 contains bad data (absolute mode reads "
 							"outside of image). Stopping execution.\n");
 			return 1;
 		}
 		// Increment dataPos after all values are copied.
-		for (uint8_t i = 0; i < rle_data[dataPos]; i++)
+		for (uint8_t i = 0; i < color; i++)
 		{
 			if (xPos >= width)
 			{
@@ -209,7 +197,7 @@ reducedMemAccess(const uint8_t *rle_data, size_t len, size_t width, size_t heigh
 			img[yPos * stride + xPos] = rle_data[dataPos + i + 1];
 			xPos++;
 		}
-		dataPos += rle_data[dataPos];
+		dataPos += color;
 
 		// absolute mode is padded to achieve 2 Byte alignment. for loop will
 		// increment again, so this check is inverted (we need to align with odd
