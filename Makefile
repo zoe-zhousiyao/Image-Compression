@@ -1,5 +1,6 @@
 CC = gcc
-CFLAGS = --std=c17 -Wall -Wextra -Wpedantic
+# --std=c17 doesn't implement CLOCK_MONOTONIC
+CFLAGS = --std=gnu17 -Wall -Wextra -Wpedantic
 
 FILES = main cli bitmap otherAsserts versions \
 	impl_naive \
