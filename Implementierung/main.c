@@ -107,6 +107,98 @@ timeAllVersions(bool print, uint64_t repetitions, double *time,
 	assert(time != NULL && rle_data != NULL && img != NULL);
 	assert(width > 0 && height > 0);
 
+	/*
+REGARDING SIMD AND WHY WE DON'T USE IT:
+-V 5 implements the tested action with simd
+We got here while testing the simplest case to "optimize" with simd, just fill
+an array of memory with the same value.
+
+---
+
+While testing filling memory after for loop (rle_data doesn't contain the data
+to fill the image, but the rle_bmp function fills the memory to prevent reading
+uninitialized memory).
+
+Called rle_data functions 2k times like this:
+rle_data( {(uint8_t)argc, 0}, 2, 4000, 4000, {{img ptr}} )
+
+Problem: rather different results.
+
+Iterating versions backwards:
+-V 0:	0.000003	seconds.
+-V 1:	0.000003	seconds.
+-V 2:	0.000003	seconds.
+-V 3:	0.000001	seconds.
+-V 4:	0.000003	seconds.
+-V 5:	0.000554	seconds.
+
+Iterating versions forwards:
+-V 0:	0.000006	seconds.	*2
+-V 1:	0.000006	seconds.	*2
+-V 2:	0.000004	seconds.	*4/3
+-V 3:	0.000002	seconds.	*2
+-V 4:	0.000004	seconds.	*4/3
+-V 5:	0.000533	seconds.	==
+
+When same test run with runOneVersion() for each (~ -> similar to):
+-V 1:	0.000005	seconds. (~ forwards)
+-V 2:	0.000005	seconds. (~ forwards)
+-V 3:	0.000002	seconds. (~ forwards)
+-V 4:	0.000006	seconds. (significantly slower than forwards)
+-V 5:	0.000570	seconds. (==)
+using memset: 0.000535
+(I had a version with memset as sanity check but didn't keep it. When it's
+referenced, it existed and was tested.)
+
+These differences are consistent, multiplications are rather accurate (I
+compared the total times too instead of the averages to have more precise
+doubles.)
+
+To reduce some optimizations introduced by the compiler that we can't
+reproduce in single case executions, we will use forward iteration. It still
+introduces minor differences, but they are minor and they behave to eachother
+similar as when versions are timed with runOneVersion().
+
+This test was done to test the easiest thing that could be implemented with simd
+(manual memset 16 at once) which was significantly worse than anything else,
+even memset. Since the behaviour is the same on the `Rechnerhalle`, I don't
+expect the change to come from memset being able to use simd with more than 16B
+and it doesn't explain the huge time increase compared to
+`for() { for() { single byte transfer } }`.
+
+In one test I temporarily changed the output array to volatile and printed a
+checksum after so I don't expect the compiler could just remove the function in
+the versions that are ~100 times faster than simd and memset. It was just a lot
+faster in another way:
+
+Godbolt tells us(-O3 -std=gnu17):
+Just the part where we fill the array:
+ - for(){for(){}} uses memset
+ - memset version uses memset
+ - simd doesn't use memset
+	-> we believe our simd doesn't beat memset
+	-> we can just use memset instead
+	-> we don't want to use memset since for for uses it better
+The full functions:
+ - for for uses memset 7 times (ctrl+f)
+ - simd uses memset 7 times (ctrl+f)
+ -> memset was probably used at the same positions (the functions are only
+	different at the very end) and we don't understand the actual asm (400+ loc)
+	to find out the strong optimization that gets used for the for for version.
+
+Since we don't have any calculations to do, just branching and reading/writing
+memory, there seems no obvious way to improve the optimizations introduced by
+the compiler vs simd. That is in the best case for the simd implementation. (No
+checks, just loop in 16B steps, although: unaligned.) Also memset is just as
+fast or a bit faster, but still pales to the most simple version.
+
+Since the test was based on an edge case (>99% of the image needs to get filled
+with undefined data) there is no way to run this test without editing the code
+and recompile. For convenience it's enough to uncomment a single line (see
+beginning of main()).
+	 */
+	// Backwards:
+	// for (uint64_t v = (uint64_t)__E_VERSION_length - 1; v > 0; v--)
 	for (uint64_t v = 1; v < (uint64_t)__E_VERSION_length; v++)
 	{
 		int error = timeOneVersion(false, v, repetitions, time + v, rle_data,
@@ -205,10 +297,32 @@ generatedTests(uint8_t maxRleLen)
 	return 0;
 }
 
+/* Test simplest simd case.
+ */
+void
+weDontUseSimd(int argc)
+{
+	double times[__E_VERSION_length];
+	uint8_t rle_data[2] = {(uint8_t)argc, 0};
+	uint8_t *img = malloc(4000 * 4000);
+	if (img == NULL)
+	{
+		return;
+	}
+	timeAllVersions(true, 2000, times, rle_data, 2, 4000, 4000, img);
+	for (size_t i = 0; i < __E_VERSION_length; i++)
+	{
+		printf("time total: %lf\n", times[i]);
+	}
+}
+
 int
 main(int argc, char **argv)
 {
 	runTests(); // Helper; if (NDEBUG): function has emtpy body.
+
+	// See long comment in the beginning of timeAllVersions():
+	// weDontUseSimd(argc); return 0;
 
 	// 1. Settings
 	struct Settings settings = parseArgs(argc, argv);

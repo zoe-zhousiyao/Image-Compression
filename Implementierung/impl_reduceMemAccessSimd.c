@@ -1,11 +1,16 @@
 #include "implementations.h"
 
 #include <assert.h>
+#include <immintrin.h>
 #include <stdio.h>
 
-/* Load rle_data values into local variable explicitly to reduce memory access,
- * should it not be optimized anyways.
- * No other changes to naive implementation -> reduce comments for readability.
+/* Kept as example why we don't use simd. See comments in main.c
+ * Base copied from impl_reduceMemAccess (-V 3).
+ *
+ * The description of why we don't use simd is not at a good place, but I don't
+ * want to spend even more time on something that is already written somewhat
+ * fine and is just a comment.
+ * Just search for `simd` in main.c or find the 100 line comment.
  */
 int
 reducedMemAccessSimd(const uint8_t *rle_data, size_t len, size_t width,
@@ -210,12 +215,18 @@ reducedMemAccessSimd(const uint8_t *rle_data, size_t len, size_t width,
 	}
 
 	// Fill the rest of the buffer with 0.
-	for (; yPos < height; yPos++)
+	size_t imgCur = yPos * stride + xPos;
+	size_t imgLen = height * stride;
+
+	__m128i zeroes = _mm_setzero_si128();
+	for (; imgCur < imgLen - 16; imgCur += 16)
 	{
-		for (; xPos < stride; xPos++)
-		{
-			img[yPos * stride + xPos] = 0;
-		}
+		_mm_storeu_si128((__m128i *)(img + imgCur), zeroes);
+	}
+
+	for (; imgCur < imgLen; imgCur++)
+	{
+		img[imgCur] = 0;
 	}
 
 	return 0;

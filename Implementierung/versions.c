@@ -18,8 +18,9 @@ const struct VersionManager versions[__E_VERSION_length] = {
 	{E_VERSION_4, "As V3, local array", "Compare local vars vs local array",
 	 reducedMemAccLocArr},
 
-	// todo: tab?
-	{E_VERSION_5, "V3, but simd\t", "Load 16 Bytes in one go",
+	{E_VERSION_5, "Disapprove simd\t",
+	 "This behaves same as `-V 3` in almost all cases and was used for a "
+	 "specific test only. Not intended for usage.",
 	 reducedMemAccessSimd},
 
 };
