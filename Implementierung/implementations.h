@@ -44,8 +44,8 @@ reducedMemAccLocArr(const uint8_t *rle_data, size_t len, size_t width,
 					size_t height, uint8_t *img);
 
 int
-reducedMemAccessSimd(const uint8_t *rle_data, size_t len, size_t width,
-					 size_t height, uint8_t *img);
+testSimdMemset(const uint8_t *rle_data, size_t len, size_t width, size_t height,
+			   uint8_t *img);
 int
 combined_2_3(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			 uint8_t *img);

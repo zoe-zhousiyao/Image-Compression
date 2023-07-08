@@ -21,7 +21,7 @@ const struct VersionManager versions[__E_VERSION_length] = {
 	{E_VERSION_5, "Disapprove simd\t",
 	 "This behaves same as `-V 3` in almost all cases and was used for a "
 	 "specific test only. Not intended for usage.",
-	 reducedMemAccessSimd},
+	 testSimdMemset},
 
 	{E_VERSION_6, "Combined 2, 3\t",
 	 "Now starting to search for fastest overall instead of comparing single "

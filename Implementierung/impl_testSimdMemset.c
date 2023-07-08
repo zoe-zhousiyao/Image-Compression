@@ -5,7 +5,10 @@
 #include <stdio.h>
 
 /* Kept as example why we don't use simd. See comments in main.c
- * Base copied from impl_reduceMemAccess (-V 3).
+ *
+ * Base copied from impl_reduceMemAccess (one of the better versions) thats why
+ * the tests are strong. In actuality the simd part shouldn't get executed
+ * unless specifically tested for it.
  *
  * The description of why we don't use simd is not at a good place, but I don't
  * want to spend even more time on something that is already written somewhat
@@ -13,8 +16,8 @@
  * Just search for `simd` in main.c or find the 100 line comment.
  */
 int
-reducedMemAccessSimd(const uint8_t *rle_data, size_t len, size_t width,
-					 size_t height, uint8_t *img)
+testSimdMemset(const uint8_t *rle_data, size_t len, size_t width, size_t height,
+			   uint8_t *img)
 {
 	assert(rle_data != NULL);
 	assert(width > 0);
