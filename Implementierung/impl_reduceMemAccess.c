@@ -135,9 +135,9 @@ reducedMemAccess(const uint8_t *rle_data, size_t len, size_t width,
 			}
 
 			dataPos++;
-			uint16_t newX = xPos + rle_data[dataPos];
+			size_t newX = xPos + rle_data[dataPos];
 			dataPos++;
-			uint16_t newY = yPos + rle_data[dataPos];
+			size_t newY = yPos + rle_data[dataPos];
 
 			// Comparing against stride doesn't make sense here.
 			if (newX >= width || newY >= height)
