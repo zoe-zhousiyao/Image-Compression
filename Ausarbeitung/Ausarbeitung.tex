@@ -1,7 +1,22 @@
 % Diese Zeile bitte -nicht- aendern.
 \documentclass[course=erap]{aspdoc}
+\usepackage{booktabs}
 \usepackage{listings}
 \usepackage{xcolor}
+\usepackage{pgfplots}
+\usepackage{tikz}
+\usepackage{longtable}
+
+% Define bar chart colors
+%
+\definecolor{arsenic}{HTML}{3B444B}
+\definecolor{burgundy}{HTML}{800020}
+\definecolor{orange}{HTML}{ED872D}
+\definecolor{amber}{HTML}{FFBF00}
+\definecolor{blue}{HTML}{A3C1AD}
+\definecolor{cadet}{HTML}{536872}
+\definecolor{bblue}{HTML}{4F81BD}
+\definecolor{rred}{HTML}{C0504D}
 
 \definecolor{codegreen}{rgb}{0,0.6,0}
 \definecolor{codegray}{rgb}{0.5,0.5,0.5}
@@ -50,7 +65,6 @@ Unter Bilddekompression versteht man als eine Technologie, das komprimierte Bild
 \item Was ist die Dateiformate für unkomprimierte und RLE-komprimierte Bitmaps mit indizierten 8 Bit pro Pixel?
 \item Welcher Algorithmus zum Dekomprimieren von BMP-Grafiken hat die beste Performanz und unter welchen Aspekten?
 \end{itemize} Die vorliegende Ausarbeitung zieht darauf, eine effiziente Implementierung von Dekomprimieren von BMP-Grafik zu finden. Die Performanz der zweien optimierten Ansätzen und der nativen Implementierung wird verglichen. Zwei Ansätzen: 1. Implementierung in C mit parallele Datenverarbeitung: zwei Thread verarbeiten das Pixel-Array gleichzeitig, einer vom Anfang und einer vom Ende. 2. Implementierung in C mit SIMD: …. Es lässt sich schlussfolgern, (dass die durchgeführten Optimierungen einigermaßen gelungen sind.) dass die Laufzeit der optimierten Algorithmus schneller sind als die des traditionellen Algorithmus.
-
 \section{Lösungsansatz}
 Im nächsten Abschnitt werden sowohl die Konzepte als auch die konkrete Implementierung des Bilddekompressionsalgorithmus genauer betrachtet.
 Die Aufgabe des praktischen Teils des Projekts besteht darin, eine komprimierte Bitmap einzulesen und sie mit Hilfe des RLE-Algorithmus in eine unkomprimierte Bitmap umzuwandeln.
@@ -58,12 +72,11 @@ Die Aufgabe des praktischen Teils des Projekts besteht darin, eine komprimierte 
 sowie weitere Metadaten als Parameter und schreibt die unkomprimierten
 Pixelwerte in das dafür vorgesehene Array. 
 \subsection{Konzepte}
-\subsubsection{Bitmap file Format}
-Windows Bitmap (BMP) ist ein Dateiformat für die Speicherung von Bildern auf Windows-Betriebssystemen. Es wurde von Microsoft entwickelt und ist ein weit verbreitetes Format zur Darstellung von Grafiken und Fotos. 
-Eine BMP-Datei besteht aus einem Header, der Metadaten wie Bildgröße und Farbtiefe enthält, gefolgt von den eigentlichen Bilddaten. Die Bilddaten werden zeilenweise gespeichert, wobei jede Zeile mit einer speziellen Ausrichtung versehen wird, um die effiziente Speicherung auf einem Medium zu gewährleisten.
+\subsubsection{Windows Bitmap(BMP)}
+"BMP ist ein einfaches und vor allem unter Windows weit verbreitetes Dateiformat für Grauwert-,Index-und Vollfarbenbilder. Auch Binärbilder werden unterstützt, wobei allerdings in weniger effizienter Weise jedes Pixel als ein ganzes Byte gespeichert wird. Zur Kompression wird optional eine einfache (und verlustfreie) Lauflängenkodierung verwendet."\cite{Wilhelm}.
 \\Diese Ausarbeitung beschränken sich auf nur die die Dateiformate für unkomprimierte und RLE-komprimierte Bitmaps mit indizierten 8 Bit pro Pixel.
 \subsubsection{Run-Length-Encoding}
-Run Length Encoding (RLE) ist eine einfache Komprimierungsmethode, die in der Datenkompression eingesetzt wird. Es ist ein verlustfreies Kompressionsverfahren, bei dem aufeinanderfolgende Wiederholungen von Daten durch eine einzige Instanz des wiederholten Elements und die Anzahl der Wiederholungen dargestellt werden.
+Run Length Encoding (RLE) ist eine einfache Komprimierungsmethode, die in der Datenkompression eingesetzt wird. Es ist ein verlustfreies Kompressionsverfahren, bei dem aufeinanderfolgende Wiederholungen von Daten durch eine einzige Instanz des wiederholten Elements und die Anzahl der Wiederholungen dargestellt werden.\cite{Rafael}.
 \\Die Idee hinter RLE besteht darin, dass häufig wiederholte Daten effizienter dargestellt werden können, indem sie durch eine kürzere Darstellung ersetzt werden. Anstatt jede wiederholte Instanz vollständig zu speichern, wird sie durch das wiederholte Element selbst und die Anzahl der Wiederholungen repräsentiert.
 \subsection{Allgemeiner Algorithmus}
 Die Grundidee von native Implementierung besteht darin, die Parameter *rle\_data, die ein mit RLE komprimierte Bitmap Array ist, iterative zu durchgehen und nach RLE umgekehrt in original Bitmap Array zu wandeln.
@@ -87,13 +100,15 @@ Die Grundidee von native Implementierung besteht darin, die Parameter *rle\_data
 \\Wenn das zweite Byte eine ungerade Zahl ist, wird am Ende dieser Dateneinheit eine zusätzliche “00“ angefügt
 \end{itemize}
 Das folgende Beispiel zeigt die hexadezimalen Werte einer komprimierten 8-Bit-Bitmap:
+[03 04] [05 06] [00 03 45 56 67 00] [02 78] [00 02 05 01]  [02 78] [00 00] [09 1E] [00 01]
+Das Prozess zeigt Dekompression.
 \begin{figure}[H]
-        \centering  \includegraphics[width=0.6\textwidth]{./img/rle.png}
-        \caption{abbildung1}
+        \centering  \includegraphics[width=0.8\textwidth]{./img/process.png}
+        \caption{RLE Konzept}
         \label{fig:enter-label}
     \end{figure}
 \subsection{Impementierung}
-\subsubsection{Naive Ansatz}
+\subsubsection{Naive Implementation}
 Um den Aufbau der naiven Implementierung deutlich nachvollzuziehen, folgend ist die Pseudo code, die vollständige Code sieht in bmp\_rle in der Datei main.c
 \begin{lstlisting}
 void
@@ -123,26 +138,507 @@ bmp_rld(const uint8_t *rle_data,size_t len, size_t width, size_t height, uint8_t
 }
 
 \end{lstlisting}
-\subsubsection{Optimierte Ansatz mit parallel Datenverarbeitung}
-\subsubsection{Optimierte Ansatz mit SIMD Idee}
+Der Vorteil dieser Implementierung in C ist, dass der Code logisch verständlich, mit guter Lesbarkeit ist und schnell implementiert werden kann.
+\subsubsection{Optimierung1:Run length bound check}
+\subsubsection{Optimierung2:Reduced memory access}
+\subsubsection{Optimierung3:Use local array}
 % TODO: Je nach Aufgabenstellung einen der Begriffe wählen
-\section{Korrektheit}
-In diesem Projekt wird die Korrektheit auseinandersetzen, da RLE ein verlustfreier Kompressionsalgorithmus ist. Die Dekompression erfolgt nach denselben Regeln wie die Kompression, und die wiederhergestellten Daten sind identisch mit den vorher komprimierten Daten, nicht nur ähnlich. Daher reicht "Genauigkeit" in diesem Fall eindeutig nicht aus.
-\\Im Folgenden werden die gewählten Testfälle beschrieben und begründet. 
-Der erste Testfall testet die Funktionalität im Normalfall, das heißt die Eingaben werden zufällig gewählt. Sonderfälle werden durch die folgenden Testfälle abgedeckt.
-\\In zweitem Test wird den Fall behandelt, Die nach dem Escape folgenden 2 Bytes enthalten einen vorzeichenlosen Wert, der angibt, wie weit der nächste Pixel von der aktuellen Position nach rechts und nach oben verschoben ist. [00 02 05 01] ist, dass der aktuelle Zeiger 5 Byte nach rechts und dann eine Zeile nach unten geschoben wird, d.h. ein Teil der Pixel wird übersprungen.
+
+\section{Korrekheit}
+\subsection{Image Vergleich}
+In unserem Experiment haben wir zur Bewertung der Ähnlichkeit zwischen den ursprünglichen dekomprimierten Daten und den getesteten generierten dekomprimierten Daten die SSIM-Methode ausgewählt.SSIM (Structural Similarity Index)~\cite{ssimwik} ist ein Qualitätsmaß für die Ähnlichkeit von Bildern. Es wurde entwickelt, um die Wahrnehmung des menschlichen visuellen Systems nachzuahmen. Der SSIM-Index bewertet die strukturelle Ähnlichkeit zwischen zwei Bildern, indem er die Helligkeit, den Kontrast und die Struktur berücksichtigt. \\
+ Der SSIM-Index kann Werte zwischen -1 und 1 annehmen, wobei 1 eine perfekte Ähnlichkeit zwischen den Bildern darstellt. Ein Wert von 1 bedeutet, dass die Bilder in Bezug auf Helligkeit, Kontrast und Struktur nahezu identisch sind. Ein Wert nahe bei -1 zeigt an, dass die Bilder sehr unterschiedlich sind. Um den SSIM-Index zu berechnen, werden die Originalbilder unkomprimierten Bilder und die generierten unkomprimierten Bilder miteinander verglichen. Die Helligkeit, der Kontrast und die Struktur werden für jedes Fenster berechnet und zu einem Gesamt-Score zusammengefasst. \\
+Die Änlichkeit zwischen zwei Bilder $x$ und $y$ von Größe NxN ist mit folgenden Formula dagestellt~\cite{ssimwik}:
+\begin{equation}
+    \mathbf{SSIM}(x,y) = \frac{(2\mu_{x}\mu_{y} + c_1)(2\sigma_{xy} + c2)}{(\mu_{x}^{2}+\mu_{y}^2+c_{2})}
+\end{equation}
+mit 
+\begin{itemize}
+    \item $\mu_x$ dem Mittelwert von x
+    \item $\mu_y$ dem Mittelwert von y
+    \item $\sigma^2 = \frac{1}{\mathbf{n}-1}\sum_{i=1}(x_i - u_x)^2$ der Varianz von x
+    \item $\sigma^2 = \frac{1}{\mathbf{n}-1}\sum_{i=1}(y_i - u_y)^2$ der Varianz von y
+    \item $\sigma_{xy} = \frac{1}{\mathbf{n}-1}\sum_{i=1}(x_i-\mu_x)(y_i - u_y)$ der Kovarianz von x und y
+    \item $c_1=(k_{1} L)^2$, $c_2=(k_{2}L)^2$ zwei Variablen zur Stabilisierung der Division bei kleinen Nennern
+    \item $L$ dem Dynamikumfang der Bildpunktwerte
+    \item $k_1=0,01$ und $k_2=0,03$
+\end{itemize} 
+Um die Korrektheit zu testen, wurde die Python-Funktion structural\_similarity scikit-image und OpenCV Bibliothek verwendet, Weil diese beiden Bibliotheken in der Bildverarbeitung weit verbreitet sind. Wir haben folgendes light-weighted Skript implementiert, um die Korrektheit zu testen.
+\begin{lstlisting}[language=python, label=list:ssimscore, caption={SSIM Score Skripting}]
+import cv2
+from skimage.metrics import structural_similarity
+def get_size(im):
+    w, h, d = im.shape
+    return (w, h)
+def main(first, second):
+    first_im = cv2.imread(first)
+    first_sz = get_size(first_im)
+    second_im = imread(second)
+    second_sz = get_size(second_im)
+    if first_sz != second_sz:
+        print(f'Image sizes differ {first_sz} != {second_sz}')
+        return False
+
+    first_gs = cvtColor(first_im, COLOR_BGR2GRAY)
+    second_gs = cvtColor(second_im, COLOR_BGR2GRAY)
+    ssim = structural_similarity(first_gs, second_gs)
+    print(f'SSIM between two images is {ssim}')
+\end{lstlisting} 
+Wir vergleichen alle dekomprimierten Bilder mit dem Originalbild, um den SSIM Score zu ermitteln. Wir verwenden Vx, um die Vergleiche zu bezeichnen. Vx ist der Vergleich zwischen dem ursprünglichen unkomprimierten Bild und dem erzeugten dekomprimierten Bild mit der Implementierungsversion x. Wie in der Tabelle~\ref{tab:ssim_label} gezeigt, die SSIM Scores immer 1,0 sind, weil RLE ein verlustfreier
+Kompressionsalgorithmus ist. Die Dekompression erfolgt nach denselben Regeln wie
+die Kompression, und die wiederhergestellten Daten sind identisch mit den vorher kom-
+primierten Daten, nicht nur ähnlich.
+\begin{table}[h]
+    \centering
+    \caption{SSIM Ergebnisse}
+    \label{tab:ssim_label}
+    \begin{tabular}{llllll}
+        \toprule
+        Bild  & SSIM(V1) & SSIM(V2) & SSIM(V3) & SSIM(V4) & SSIM(V5) \\
+        \midrule
+        Lena& 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
+        Robot & 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
+        Heart & 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
+        Turtules & 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
+        Mushroom & 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
+        Water & 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{End-to-End Test}
+In diesem Unterabschnitt überprüfen wir die Korrektheit unserer Implementierung aus der Perspektive des End-to-End-Tests, auch als Benutzeroberflächentest bezeichnet. 
+Benutzeroberflächentests werden verwendet, um die Funktionalität, Benutzerfreundlichkeit und Korrektheit einer Benutzerschnittstelle zu überprüfen. Bei diesen Tests wird die Benutzerschnittstelle eines Systems oder einer Anwendung in verschiedenen Szenarien getestet, um sicherzustellen, dass sie den Anforderungen und Erwartungen der Benutzer entspricht.
+Wir konzentrieren uns auf die folgenden Randfälle:
+\begin{itemize}
+    \item Ob das Programm mit dem nicht unterstützten Bildformat, wie zum Beispiel JPG-Format, umgehen kann.
+    \item Wenn die unkomprimierte Datei bereitgestellt wird, ob das Programm in der Lage ist, die falsche Datei zu erkennen und den Fehler zu melden.
+    \item In der Befehlszeilenschnittstelle, wenn der Benutzer den Anweisungen nicht folgt und Optionen sowie Positionsargumente nicht angibt, ob das Programm in der Lage ist, solche Probleme zu erkennen und nützliche Informationen zu melden.
+\end{itemize}
+Aus diesem Grund haben wir ein Bash-Shell-Skript erstellt, das automatisch eine Reihe von Befehlen ausführt, einschließlich solcher, die nicht vom Programm unterstützt werden, um die Abdeckung zu erweitern, damit wir die Fragen beantworten können.
+\begin{figure}[!htb]
+       \begin{minipage}{1.0\textwidth}
+        \centering  
+        \includegraphics[width=1.0\linewidth]{./img/output.png}
+        \caption{End-to-End Test Ergebnisse}\label{Fig:e2etest}
+        \end{minipage}\hfill
+    \end{figure}
+
+\begin{table}[h]
+    \centering
+    \caption{My caption.}
+    \label{tab:my_label}
+    \begin{tabular}{lllll}
+        \toprule
+        name & size & width & height & Offset to Pixel \\
+        \midrule
+        Robot\_uncompressed & 27666 & 216 & 233 & 0x017a \\
+        Robot\_compressed & 4774 & 216 & 233 & 0x017a \\
+        Heart\_uncompressed & 51574 & 225 & 225 & 0x0112 \\
+        Heart\_compressed & 3476 & 225 & 225 & 0x0112 \\
+        Turtules\_uncompressed & 50730 & 276 & 182 & 0x01f2 \\
+        Turtules\_compressed & 49532 & 276 & 182 & 0x01f2 \\
+        Mushroom\_uncompressed & 51210 & 242 & 208 & 0x1ca \\
+        Mushroom\_compressed & 26348 & 242 & 208 & 0x1ca \\
+        Water\_uncompressed & 51746 & 225 & 225 & 0x01be \\
+        Water\_compressed & 6154 & 4096 & 4096 & 0x01be \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
 \section{Performanzanalyse}
+Im Folgenden werden die Performanz des Programms aus drei verschiedenen Aspekten analysieren: Laufzeitanalyse von vier Lösungsansätzen zur Dekomprimierung von BMP-Bildern, Laufzeitanalyse von vier Lösungsansätzen zur Dekomprimierung von pixel Array, Compression ratio von BMP-Grafiken vor und nach der Dekomprimierung. Außerdem wird der Zeitaufwand anhand unterschiedlichen Eingabedateien analysiert und bewertet. 
+\subsection{Laufzeitanalyse des Programms}
+Getestet wurde auf einem System mit 4 ARM Cortex-A53, 1.2 GHz(real 1.1 GHz), 1GB Arbeitsspeicher, 64 Bit, Raspberry Pi 3. Kompiliert haben wir mit GCC mit CFLAGS --std=gnu17 -Wall -Wextra -Wpedantic und der Option -O3.
+\subsubsection{Zeitmessungsmethodik}
+Die Zeitmessung ist abhängig von Gnauigkeit der Zeitpunkte mithilfe der Funktion clock\_gettime(CLOCK\_MONOTONIC, struct timespec *res). Vor und nach der Decompression wird die verbrauchte Zeit in nanosekunden gemessen und aufsummiert. Am Ende wird die Summe der Zeit durch Wiederholungsanzahl geteilt und enthält die durchschnittliche Laufzeit. Alle Tests sind in einer kontinuierlichen Zeit durchgeführt, um die Abweichungen am möglichsten zu verringern.
+\subsubsection{Zeitmessung mit BMP}
+Die Berechnung der Zeit wurden mit Eingabegrößen von 244KB,28KB,972KB jeweils 2000 mal durchgeführt, um ein arithmetisches Mittel für jede Eingabegröße zu bilden. 
+\\Die Messergebnisse sind den folgenden Grafiken zu entnehmen:
+\\
+\\
+\begin{tikzpicture}
+\begin{axis}[
+    width  = 0.3*\textwidth,
+    height = 6cm,
+    xlabel=$mushroom$,
+    ylabel=$Laufzeit in ms$,
+    xmin=0, xmax=5,
+    ymin=100, ymax=200,
+    xtick={0,1,2,3,4,5},
+    xticklabels={V0,V1,V2,V3,V4,V5},  
+    ytick={100,110,...,160}
+            ]
+\addplot[smooth,mark=*,blue] plot coordinates {
+    (0,195)
+    (1,195)
+    (2,143)
+    (3,131)
+    (4,143)
+    (5,133)
+};
+%\addlegendentry{mushroom}
+\end{axis}
+    \end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[
+    width  = 0.3*\textwidth,
+    height = 6cm,
+    xlabel=$lena$,
+    %ylabel=$Laufzeit in ms$,
+    xmin=0, xmax=5,
+    ymin=500, ymax=1200,
+    xtick={0,1,2,3,4,5},
+    xticklabels={V0,V1,V2,V3,V4,V5},   
+    ytick={500,600,...,1200}
+            ]
+\addplot[smooth,mark=*,blue] plot coordinates {
+    (0,1053)
+    (1,1053)
+    (2,833)
+    (3,694)
+    (4,727)
+    (5,730)
+};
+%\addlegendentry{lena}
+\end{axis}
+    \end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[
+    width  = 0.3*\textwidth,
+    height = 6cm,
+    xlabel=$marbles$,
+    %ylabel=$Laufzeit in ms$,
+    xmin=0, xmax=5,
+    ymin=3000, ymax=6000,
+    xtick={0,1,2,3,4,5},
+    xticklabels={V0,V1,V2,V3,V4,V5},   % <---
+    ytick={3000,4000,...,6000}
+            ]
+\addplot[smooth,mark=*,blue] plot coordinates {
+    (0,5066)
+    (1,5066)
+    (2,5031)
+    (3,3925)
+    (4,4184)
+    (5,4096)
+};
+%\addlegendentry{Marbles}
+\end{axis}
+    \end{tikzpicture}
+\\
+\\Die folgenden drei Eingabedatei unterscheiden sich von Größe. Das "mushroom"-Bild ist am kleinsten und hat eine Größe von 28 KB. Der Ansatz v3 ist der schnellste, während der naive Implementierung der langsamste ist. Der Unterschied zwischen v2 und v3 ist nicht groß. "Lena" ist ein Bild mittlerer Größe. Wenn Lena als Eingabedatei in das Programm eingegeben wird, ist der v3-Ansatz am schnellsten, während v0 und v1 am langsamsten sind. "Marbles" ist das größte Bild mit einer Größe von 972 KB. Wenn alle Ansätze auf das Bild "marbles" angewendet werden, zeigt der v3-Implementierung die beste Leistung, während v0, v1 und v2 am langsamsten sind. 
+\\Zusammenfassend kann man sagen, dass der v3 Ansatz am schnellsten ist. Des Weiteren kann man erkennen, dass alle Implementierungen lineare Laufzeit mit zunehmenden Dateigröße haben. Dies liegt daran, dass als Optimierungen die Schleifen entrollt wurden, man aber immer noch über alle Pixel iterieren muss.
+\\
+\\Um die Performanz der vier Lösungsansätzen weiter zu analysieren, wird jeweils
+die Laufzeit bei Eingabe mit unterschiedlichen Resolution verglichen. Die Eingabedatei lena und robot hat ähnliche Dateigröße aber unterschiedlichen Resolution. Die zwei Messproben werden absichtlich gemessen, um den Einfluss von Resolution auf Laufzeit der Lösungsansätzen zu anlysieren.
+\\Die Messergebnisse sind den folgenden Grafiken zu entnehmen:
+\\
+\begin{tikzpicture}
+\begin{axis}[
+    width  = 0.45*\textwidth,
+    height = 6cm,
+    xlabel=$lena$,
+    ylabel=$Laufzeit in ms$,
+    xmin=0, xmax=5,
+    ymin=500, ymax=1200,
+    xtick={0,1,2,3,4,5},
+    xticklabels={V0,V1,V2,V3,V4,V5},   
+    ytick={500,600,...,1200}
+            ]
+\addplot[smooth,mark=*,blue] plot coordinates {
+    (0,1053)
+    (1,1053)
+    (2,833)
+    (3,694)
+    (4,727)
+    (5,730)
+};
+%\addlegendentry{lena}
+\end{axis}
+    \end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[
+    width  = 0.45*\textwidth,
+    height = 6cm,
+    xlabel=$robots$,
+    %ylabel=$Laufzeit in ms$,
+    xmin=0, xmax=5,
+    ymin=100, ymax=200,
+    xtick={0,1,2,3,4,5},
+    xticklabels={V0,V1,V2,V3,V4,V5},  
+    ytick={100,110,...,160}
+            ]
+\addplot[smooth,mark=*,blue] plot coordinates {
+    (0,195)
+    (1,195)
+    (2,143)
+    (3,131)
+    (4,143)
+    (5,133)
+};
+%\addlegendentry{mushroom}
+\end{axis}
+    \end{tikzpicture}
+\\Daraus schließen wir, dass alle Lösungsansätze bei BMP Datei mit niedriger Auflösung schneller sind.
+\subsubsection{Zeitmessung mit GenerateFunktion}
+In letztem Abschnitt betrachten wir die gesamte BMP-Bilddatei als Eingabedatei und messen die Geschwindigkeit des Programms. Eine BMP-Bilddatei besteht aus vier Teilen: dem BMP-Header, dem Info-Header, der Farbtabelle und dem Pixel-Array. Die Farbtabelle kann manchmal viel Speicherplatz einnehmen. Aber wir konzentrieren uns hauptsächlich auf den RLE-Algorithmus, der nur auf das Pixel-Array angewendet wird. Wenn wir das Pixel-Array als Probe betrachten und die Geschwindigkeit der sechs Ansätze messen, können wir die Leistung unserer Lösungsansätze besser verstehen.
+\\Dafür haben wir speziell eine "generate" Funktion geschrieben. Diese Methode kann automatisch Pixel-Arrays unterschiedlicher Längen generieren. Wenn wir im Terminal die Flagge "--testRleLen 20" verwenden, können wir den Test durchführen. Die Testergebnisse sind in der folgenden Tabelle dargestellt.
+\\
+\\
+\begin{tikzpicture}
+    \begin{axis}[
+        width  = 0.55*\textwidth,
+        height = 8cm,
+        major x tick style = transparent,
+        ybar=2*\pgflinewidth,
+        bar width=8pt,
+        ymajorgrids = true,
+        ylabel = {Laufzeit in ms},
+        symbolic x coords={512X512,1000X1000,1920X1080},
+        xtick = data,
+        scaled y ticks = false,
+        enlarge x limits=0.25,
+        ymin=0,
+        legend cell align=left,
+        legend style={
+                at={(.3,.6)},
+                anchor=south,
+                column sep=1ex
+        }
+    ]
+        \addplot[style={arsenic,fill=arsenic,mark=none}]
+            coordinates {(512X512, 457) (1000X1000,1715) (1920X1080,3710)};
 
-    
+        \addplot[style={burgundy,fill=burgundy,mark=none}]
+              coordinates {(512X512, 457) (1000X1000,1715) (1920X1080,3710)};
+        \addplot[style={orange,fill=orange,mark=none}]
+             coordinates {(512X512,510) (1000X1000,1977) (1920X1080,4301)};
 
+        \addplot[style={amber,fill=amber,mark=none}]
+              coordinates {(512X512, 409) (1000X1000,1565) (1920X1080,3369)};
+        \addplot[style={blue,fill=blue,mark=none}]
+             coordinates {(512X512, 409) (1000X1000,1585) (1920X1080,3451)};
+        \addplot[style={cadet,fill=cadet,mark=none}]
+              coordinates {(512X512, 411) (1000X1000,1600) (1920X1080,3310)};
 
+        \legend{TreeScore $V0$,TreeScore $V1$,TreeScore $V2$,TreeScore $V4$,TreeScore $V5$}
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    \begin{axis}[
+        width  = 0.35*\textwidth,
+        height = 8cm,
+        major x tick style = transparent,
+        ybar=2*\pgflinewidth,
+        bar width=8pt,
+        ymajorgrids = true,
+        %ylabel = {Laufzeit in ms},
+        symbolic x coords={4000X4000},
+        xtick = data,
+        scaled y ticks = false,
+        enlarge x limits=0.25,
+        ymin=0,
+        legend cell align=left,
+        legend style={
+                at={(.2,.6)},
+                anchor=south,
+                column sep=1ex
+        }
+    ]
+        \addplot[style={arsenic,fill=arsenic,mark=none}]
+            coordinates {(4000X4000,28821)};
+        \addplot[style={burgundy,fill=burgundy,mark=none}]
+              coordinates {(4000X4000,28821)};
+        \addplot[style={orange,fill=orange,mark=none}]
+             coordinates {(4000X4000,32335)};
+        \addplot[style={amber,fill=amber,mark=none}]
+              coordinates {(4000X4000,25270)};
+        \addplot[style={blue,fill=blue,mark=none}]
+             coordinates {(4000X4000,25338)};
+        \addplot[style={cadet,fill=cadet,mark=none}]
+              coordinates {(4000X4000,24899)};
+
+        %\legend{TreeScore $V0$,TreeScore $V1$,TreeScore $V2$,TreeScore $V4$,TreeScore $V5$}
+    \end{axis}
+\end{tikzpicture}
+\\
+\\
+Basierend auf dem obigen Diagramm ist ersichtlich, dass der Lösungsansatz die beste Leistung auf Pixel-Arrays jeder Größe zeigt. Darüber hinaus zeigt der Algorithmus eine lineare Verbesserung der Leistung mit zunehmender Array-Länge.
+\\Vergleich zwischen high und low Resolution
+\\
+\begin{tikzpicture}
+    \begin{axis}[
+        width  = 0.55*\textwidth,
+        height = 8cm,
+        major x tick style = transparent,
+        ybar=2*\pgflinewidth,
+        bar width=8pt,
+        ymajorgrids = true,
+        ylabel = {Laufzeit in ms},
+        symbolic x coords={512X512,1000X1000,1920X1080},
+        xtick = data,
+        scaled y ticks = false,
+        enlarge x limits=0.25,
+        ymin=0,
+        legend cell align=left,
+        legend style={
+                at={(.3,.6)},
+                anchor=south,
+                column sep=1ex
+        }
+    ]
+        \addplot[style={arsenic,fill=arsenic,mark=none}]
+            coordinates {(512X512, 457) (1000X1000,1715) (1920X1080,3710)};
+
+        \addplot[style={burgundy,fill=burgundy,mark=none}]
+              coordinates {(512X512, 457) (1000X1000,1715) (1920X1080,3710)};
+        \addplot[style={orange,fill=orange,mark=none}]
+             coordinates {(512X512,510) (1000X1000,1977) (1920X1080,4301)};
+
+        \addplot[style={amber,fill=amber,mark=none}]
+              coordinates {(512X512, 409) (1000X1000,1565) (1920X1080,3369)};
+        \addplot[style={blue,fill=blue,mark=none}]
+             coordinates {(512X512, 409) (1000X1000,1585) (1920X1080,3451)};
+        \addplot[style={cadet,fill=cadet,mark=none}]
+              coordinates {(512X512, 411) (1000X1000,1600) (1920X1080,3310)};
+
+        \legend{TreeScore $V0$,TreeScore $V1$,TreeScore $V2$,TreeScore $V4$,TreeScore $V5$}
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    \begin{axis}[
+        width  = 0.35*\textwidth,
+        height = 8cm,
+        major x tick style = transparent,
+        ybar=2*\pgflinewidth,
+        bar width=8pt,
+        ymajorgrids = true,
+        %ylabel = {Laufzeit in ms},
+        symbolic x coords={4000X4000},
+        xtick = data,
+        scaled y ticks = false,
+        enlarge x limits=0.25,
+        ymin=0,
+        legend cell align=left,
+        legend style={
+                at={(.2,.6)},
+                anchor=south,
+                column sep=1ex
+        }
+    ]
+        \addplot[style={arsenic,fill=arsenic,mark=none}]
+            coordinates {(4000X4000,28821)};
+        \addplot[style={burgundy,fill=burgundy,mark=none}]
+              coordinates {(4000X4000,28821)};
+        \addplot[style={orange,fill=orange,mark=none}]
+             coordinates {(4000X4000,32335)};
+        \addplot[style={amber,fill=amber,mark=none}]
+              coordinates {(4000X4000,25270)};
+        \addplot[style={blue,fill=blue,mark=none}]
+             coordinates {(4000X4000,25338)};
+        \addplot[style={cadet,fill=cadet,mark=none}]
+              coordinates {(4000X4000,24899)};
+
+        %\legend{TreeScore $V0$,TreeScore $V1$,TreeScore $V2$,TreeScore $V4$,TreeScore $V5$}
+    \end{axis}
+\end{tikzpicture}
+\subsection{Datenmengeanalyse}
+In diesem Abschnitt werden wir den Vergleich und die Analyse der Größe vor und nach der Bildentkomprimierung durchführen. Der Unterschied zwischen den Bildern als Beispiele liegt in der Auflösung. Bei den Bildern "lena" und "marbles" gibt es nur wenige wiederholte Pixelfarben, während bei "robot", "heart", "turtles" und "mushroom" viele wiederholte Pixelfarben vorhanden sind.
+\\
+\begin{figure}[!htb]
+       \begin{minipage}{0.3\textwidth}
+        \centering  
+        \includegraphics[width=0.3\linewidth]{./img/lena_8bpp_uncompressed.jpg}
+        \caption{Lena uncompressed}\label{Fig:enter-label}
+        \end{minipage}\hfill
+       \begin{minipage}{0.3\textwidth}
+        \centering  
+        \includegraphics[width=0.3\linewidth]{./img/heart_uncompressed.jpg}
+        \caption{Lena compressed}
+        \label{fig:enter-label}
+        \end{minipage}
+    \end{figure}
+\\
+\\Bild mit low resolution, z.B heart hat die relativ homogenen Farben, zahlreiche rot und weiße Pixel. Die wiederholenden Pixelblöcken können erheblich auf nur 2 Bytes komprimiert werden, deswegen hat es einen großen Unterschied in der Dateigröße vor und nach der Kompression.
+\\Im Gegensatz dazu haben Bilder wie “Lena“ und "Marbles", die mit wenigen Farbwiederholungen sind, eine sehr geringe Kompressionsrate. Im Extremfall kann die Datenmenge durch die RLE-Kompression sogar noch größer werden.
+\\Die folgende Tabelle zeigt die Veränderung der Bildgröße von 6 Bildern vor und nach der Dekomprimierung.
+\\
+\\
+\begin{tikzpicture}
+    \begin{axis}[
+        width  = 0.45*\textwidth,
+        height = 8cm,
+        major x tick style = transparent,
+        ybar=2*\pgflinewidth,
+        bar width=8pt,
+        ymajorgrids = true,
+        ylabel = {compression ratio in \%},
+        symbolic x coords={lena,marbles},
+        xtick = data,
+        scaled y ticks = false,
+        enlarge x limits=0.25,
+        ymin=0,
+        legend cell align=left,
+        legend style={
+                at={(0.4,0.8)},
+                anchor=south,
+                column sep=1ex
+        }
+    ]
+        \addplot[style={bblue,fill=bblue,mark=none}]
+            coordinates {(lena,2550040)(marbles,9910990)};
+
+        \addplot[style={rred,fill=rred,mark=none}]
+              coordinates {(lena,263290)(marbles,4266316)};
+     
+        \legend{$compressed$,$uncompressed$}
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    \begin{axis}[
+        width  = 0.55*\textwidth,
+        height = 8cm,
+        major x tick style = transparent,
+        ybar=2*\pgflinewidth,
+        bar width=8pt,
+        ymajorgrids = true,
+        %ylabel = {compression ratio in \%},
+        symbolic x coords={robot,heart,turtules,mush},
+        xtick = data,
+        scaled y ticks = false,
+        enlarge x limits=0.25,
+        ymin=0,
+        legend cell align=right,
+        legend style={
+                at={(0.7,0.8)},
+                anchor=south,
+                column sep=1ex
+        }
+    ]
+        \addplot[style={bblue,fill=bblue,mark=none}]
+            coordinates {(robot,4474)(heart,3476)(turtules,276)(mush,26348)};
+
+        \addplot[style={rred,fill=rred,mark=none}]
+              coordinates {(robot,27666)(heart,51574)(turtules,50730)(mush,51210)};
+     
+        %\legend{TreeScore $compressed$,TreeScore $uncompressed$}
+    \end{axis}
+\end{tikzpicture}
+\\Die getesteten Bilder befinden sich im Ordner /Ausarbeitung/img.
+Daraus wird geschlossen, dass die Höhe der RLE-Kompressionsrate abhängig weitgehend
+von den Eigenschaften des Bildes selbst ist. Je größer der Bildblock mit der
+gleichen Farbe, desto höher ist die erzielte Kompressionsrate.
 
 \section{Zusammenfassung und Ausblick}
-
+In diesem Projekt wird versucht, eine effiziente Implementierung zum Dekomprimieren von RLE-komprimierten BMP-Grafiken zu finden.
+\\Im Rahmen der Optimierungsansatz 2 wird wiederholungsanzahl und used color ausgenommen und berechnet. Dieser Ansatz reduziert die Anzahl von Zugriff auf Speicher, damit erfüllt er das Ziel der Optimierung. 
+In Hinsicht auf die Problemstellung, ein RLE-komprimierten BMP-Grafiken zu dekomprimieren, lässt sich schlussfolgern, dass die durchgeführten Optimierungen einigermaßen gelungen sind.
+\\Es bestehen immer noch weitere Optimierungspotenziale hinsichtlich der Benutzung von SIMD-Instruktionen in Assembly. Die Frage nach der Umsetzung von SIMD bleibt jedoch offen.
 % TODO: Fuegen Sie Ihre Quellen der Datei Ausarbeitung.bib hinzu
 % Referenzieren Sie diese dann mit \cite{}.
 % Beispiel: CR2 ist ein Register der x86-Architektur~\cite{intel2017man}.
 \bibliographystyle{plain}
-\bibliography{Ausarbeitung}{}
+\bibliography{Ausarbeitung.bib}{}
 
 \end{document}
