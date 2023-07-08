@@ -28,6 +28,9 @@ const struct VersionManager versions[__E_VERSION_length] = {
 	 "differences.",
 	 combined_2_3},
 
+	{E_VERSION_7, "V6 memset/cpy\t",
+	 "Using memset and memcpy where possible.", memSetCpy},
+
 };
 
 const struct VersionManager *

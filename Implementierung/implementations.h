@@ -49,5 +49,8 @@ testSimdMemset(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 int
 combined_2_3(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			 uint8_t *img);
+int
+memSetCpy(const uint8_t *rle_data, size_t len, size_t width, size_t height,
+		  uint8_t *img);
 
 #endif /* IMPLEMENTATIONS_H */
