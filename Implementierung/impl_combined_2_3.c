@@ -3,13 +3,45 @@
 #include <assert.h>
 #include <stdio.h>
 
-/* Load rle_data values into local variable explicitly to reduce memory access,
- * should it not be optimized anyways.
- * No other changes to naive implementation -> reduce comments for readability.
+/* copiedFrom impl_runLengthBoundCheck
+ * Following code is copied (mostly) wherever repeating n values is necessary:
+
+size_t newX = xPos + repetitions;
+size_t newY = yPos + (newX / width);
+if (newX % width != 0)
+{
+	// Wrap newX
+	newX = newX % width;
+}
+else
+{
+	// Undo 1 wrap that didn't happen.
+	newY = newY - 1;
+}
+
+// If newY == height && newX == 0, writing will be within bounds.
+if (newY >= height && newX > 0)
+{
+	fprintf(stderr, "rle8 contains bad data (write outside of "
+					"uncompressed image height). Stopping execution.\n");
+	return 1;
+}
+
+size_t finalPos = newY * stride + newX;
+for (size_t i = yPos * stride + xPos; i < finalPos; i++)
+{
+	img[i] = color;
+}
+yPos = newY;
+xPos = newX;
+*/
+
+/* Breakeven performance wise of precalculate bounds check before looping
+ * over repetitions is at ~16.
  */
 int
-combined_2_3(const uint8_t *rle_data, size_t len, size_t width,
-				 size_t height, uint8_t *img)
+combined_2_3(const uint8_t *rle_data, size_t len, size_t width, size_t height,
+			 uint8_t *img)
 {
 	assert(rle_data != NULL);
 	assert(width > 0);
@@ -40,6 +72,40 @@ combined_2_3(const uint8_t *rle_data, size_t len, size_t width,
 		uint8_t color = rle_data[dataPos];
 
 		// run length
+		// 16 performed best in our tests.
+		if (repetitions > 16)
+		{
+			size_t newX = xPos + repetitions;
+			size_t newY = yPos + (newX / width);
+			if (newX % width != 0)
+			{
+				// Wrap newX
+				newX = newX % width;
+			}
+			else
+			{
+				// Undo 1 wrap that didn't happen.
+				newY = newY - 1;
+			}
+
+			// If newY == height && newX == 0, writing will be within bounds.
+			if (newY >= height && newX > 0)
+			{
+				fprintf(stderr,
+						"rle8 contains bad data (write outside of "
+						"uncompressed image height). Stopping execution.\n");
+				return 1;
+			}
+
+			size_t finalPos = newY * stride + newX;
+			for (size_t i = yPos * stride + xPos; i < finalPos; i++)
+			{
+				img[i] = color;
+			}
+			yPos = newY;
+			xPos = newX;
+			continue;
+		}
 		if (repetitions != 0)
 		{
 			for (uint8_t i = 0; i < repetitions; i++)
