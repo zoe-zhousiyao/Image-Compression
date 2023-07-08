@@ -10,7 +10,6 @@ naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 	  uint8_t *img)
 {
 	assert(rle_data != NULL);
-	assert(len > 0);
 	assert(width > 0);
 	assert(height > 0);
 	assert(img != NULL);
