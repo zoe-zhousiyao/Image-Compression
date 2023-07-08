@@ -14,6 +14,7 @@ enum AvailableVersions {
 	E_VERSION_3,	 // Reduced Memory Access Implementation.
 	E_VERSION_4,	 // Same as V3, but store in local array.
 	E_VERSION_5,	 // Same approach as V3, but load to simd.
+	E_VERSION_6,	 // Combine reduced mem access with precalc.
 
 	// Has to be last member. Use to iterate over enum values:
 	// while(i < __E_VERSION_length) { cast: (enum AvailableVersions) i; }

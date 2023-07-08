@@ -23,6 +23,11 @@ const struct VersionManager versions[__E_VERSION_length] = {
 	 "specific test only. Not intended for usage.",
 	 reducedMemAccessSimd},
 
+	{E_VERSION_6, "Combined 2, 3\t",
+	 "Now starting to search for fastest overall instead of comparing single "
+	 "differences.",
+	 combined_2_3},
+
 };
 
 const struct VersionManager *
