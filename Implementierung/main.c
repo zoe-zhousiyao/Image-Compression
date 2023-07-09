@@ -447,6 +447,7 @@ main(int argc, char **argv)
 
 	// Let the OS close our remaining files on regular program execution.
 	// Files: C17: 7.21.3.5
+	free(uncomprImg);
 	free(settings.fileOutName);
 	free(image.colorTable);
 	free(image.data);
