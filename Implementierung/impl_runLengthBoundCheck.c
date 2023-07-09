@@ -110,13 +110,7 @@ runLengthBoundCheck(const uint8_t *rle_data, size_t len, size_t width,
 		// Marker 1: end of file
 		if (rle_data[dataPos] == 1)
 		{
-			// Fill img with 0 (value undefined) to prevent reading from memory
-			// that hasn't been written to.
-			for (size_t i = yPos * stride + xPos; i < height * stride; i++)
-			{
-				img[i] = 0;
-			}
-			return 0;
+			break;
 		}
 
 		// Marker 2: move write position as specified by next 2 bytes:

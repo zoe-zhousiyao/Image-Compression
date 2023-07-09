@@ -125,16 +125,7 @@ noStrideCheck(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 		// Marker 1: end of file
 		if (color == 1)
 		{
-			// Fill img with 0 (value undefined) to prevent reading from memory
-			// that hasn't been written to.
-			for (; yPos < height; yPos++)
-			{
-				for (; xPos < width; xPos++)
-				{
-					img[yPos * width + xPos] = 0;
-				}
-			}
-			return 0;
+			break;
 		}
 
 		// Marker 2: move write position as specified by next 2 bytes:
@@ -375,16 +366,7 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 		// Marker 1: end of file
 		if (color == 1)
 		{
-			// Fill img with 0 (value undefined) to prevent reading from memory
-			// that hasn't been written to.
-			for (; yPos < height; yPos++)
-			{
-				for (; xPos < stride; xPos++)
-				{
-					img[yPos * stride + xPos] = 0;
-				}
-			}
-			return 0;
+			break;
 		}
 
 		// Marker 2: move write position as specified by next 2 bytes:

@@ -3,6 +3,8 @@
 
 const struct VersionManager versions[__E_VERSION_length] = {
 	// todo: At the very end: confirm function is mapped correctly!
+	// todo: make descriptions formatted nice in 80 char terminal width.
+	// todo: make all messages end with `.`
 	{E_VERSION_0, "Default Implementation",
 	 "Fastest in most scenarios, same as ", bmp_rld},
 
