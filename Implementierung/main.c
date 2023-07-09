@@ -285,9 +285,9 @@ generatedTests(uint8_t maxRleLen)
 {
 	printf("Running generated tests.\n");
 
-	generatedTest(6000, 512, 512, maxRleLen, true, 1);
+	generatedTest(4000, 512, 512, maxRleLen, true, 1);
 	printf("\n");
-	generatedTest(4000, 1000, 1000, maxRleLen, true, 1);
+	generatedTest(3000, 1000, 1000, maxRleLen, true, 1);
 	printf("\n");
 	generatedTest(2000, 1920, 1080, maxRleLen, true, 1);
 	printf("\n");

@@ -4,7 +4,7 @@
 const struct VersionManager versions[__E_VERSION_length] = {
 	// todo: At the very end: confirm function is mapped correctly!
 	{E_VERSION_0, "Default Implementation",
-	 "Fastest in most scenarios, same as ", naive},
+	 "Fastest in most scenarios, same as ", bmp_rld},
 
 	{E_VERSION_1, "Naive Implementation",
 	 "Easy to write, no optimization effort", naive},
@@ -20,7 +20,7 @@ const struct VersionManager versions[__E_VERSION_length] = {
 
 	{E_VERSION_5, "Disapprove simd\t",
 	 "This behaves same as `-V 3` in almost all cases and was used for a "
-	 "specific test only. Not intended for usage.",
+	 "specific test only.",
 	 testSimdMemset},
 
 	{E_VERSION_6, "Combined 2, 3\t",
@@ -28,8 +28,10 @@ const struct VersionManager versions[__E_VERSION_length] = {
 	 "differences.",
 	 combined_2_3},
 
-	{E_VERSION_7, "V6 memset/cpy\t",
-	 "Using memset and memcpy where possible.", memSetCpy},
+	{E_VERSION_7, "Variation of V6\t",
+	 "If `stride == width` call a version that doesn't check to fill stride "
+	 "with data.",
+	 bmp_rld},
 
 };
 

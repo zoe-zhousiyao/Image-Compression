@@ -9,7 +9,7 @@ FILES = main cli bitmap otherAsserts versions \
 	impl_reduceMemAccLocArr \
 	impl_testSimdMemset \
 	impl_combined_2_3 \
-	impl_memSetCpy
+	impl_bmp_rld
 
 SRC_DIR = Implementierung/
 SOURCES = $(FILES:%=$(SRC_DIR)%.c)

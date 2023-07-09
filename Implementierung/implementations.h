@@ -19,14 +19,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* todo: the final implementation should maybe have the name from the exercise
- * sheet?
- * Could also be something like:
- * void bmp_rle(...) { int ignored = mostOptimized(...); }
- * technically correct makes it findable with ctrl+f with name from exercise
- * sheet
- */
-
 int
 naive(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 	  uint8_t *img);
@@ -50,7 +42,7 @@ int
 combined_2_3(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			 uint8_t *img);
 int
-memSetCpy(const uint8_t *rle_data, size_t len, size_t width, size_t height,
+bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 		  uint8_t *img);
 
 #endif /* IMPLEMENTATIONS_H */
