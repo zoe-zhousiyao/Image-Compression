@@ -249,7 +249,7 @@ parseArgs(int argc, char **argv)
 
 			// Compared to following loop: this one loads the map from `-V 0` to
 			// `-V _` automatically from array.
-			printf("-V %" PRIu32 "\t%s\t%s%" PRIu32 "\n",
+			printf("-V %" PRIu32 "\t%s\t%s%" PRIu32 ".\n",
 				   (unsigned)versions[0].version, versions[0].name,
 				   versions[0].description, (unsigned)getMainVersion());
 

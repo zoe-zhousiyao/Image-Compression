@@ -36,8 +36,6 @@ struct VersionManager {
 const struct VersionManager *
 getVersions(void);
 
-// todo: this was implemented late, search code if this can replace some current
-// implementations
 /* Returns the version that main maps to.
  */
 enum AvailableVersions

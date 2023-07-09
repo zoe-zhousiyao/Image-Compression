@@ -20,19 +20,28 @@
  * Args might get extended as needed.
  */
 void
-cleanBeforeExitError(struct Settings settings)
+cleanBeforeExitError(struct Settings *settings, struct Image *image)
 {
 	// Out file, only delete if we "own" it -> if we have the file handle, not
 	// just the name.
-	if (settings.fileOut != NULL && settings.fileOutName != NULL)
+	if (settings)
 	{
-		fclose(settings.fileOut);
-		remove(settings.fileOutName);
+		if (settings->fileOut != NULL && settings->fileOutName != NULL)
+		{
+			fclose(settings->fileOut);
+			remove(settings->fileOutName);
+		}
+		free(settings->fileOutName);
+		settings->fileOutName = NULL;
 	}
 
-	// todo: free memory (malloc'd); ? search all for malloc, pass possible
-	// pointers here? make them global?
-	free(settings.fileOutName);
+	if (image)
+	{
+		free(image->colorTable);
+		image->colorTable = NULL;
+		free(image->data);
+		image->data = NULL;
+	}
 }
 
 /* Time execution of version n times. Writes totalDuration into time ptr.
@@ -261,7 +270,9 @@ generatedTest(uint64_t repetitions, uint32_t width, uint32_t height,
 	{
 		fprintf(stderr, "Couldn't malloc for generated tests.\n");
 		free(rleData);
+		rleData = NULL;
 		free(result);
+		result = NULL;
 		return 1;
 	}
 	assert(((size_t)result & 0xF) == 0);
@@ -270,11 +281,15 @@ generatedTest(uint64_t repetitions, uint32_t width, uint32_t height,
 						height, result))
 	{
 		free(rleData);
+		rleData = NULL;
 		free(result);
+		result = NULL;
 		return 1;
 	}
 	free(rleData);
+	rleData = NULL;
 	free(result);
+	result = NULL;
 	return 0;
 }
 
@@ -314,6 +329,8 @@ weDontUseSimd(int argc)
 	{
 		printf("time total: %lf\n", times[i]);
 	}
+	free(img);
+	img = NULL;
 }
 
 int
@@ -329,7 +346,7 @@ main(int argc, char **argv)
 
 	if (settings.exit)
 	{
-		cleanBeforeExitError(settings);
+		cleanBeforeExitError(&settings, NULL);
 		return settings.exitCode;
 	}
 
@@ -337,7 +354,7 @@ main(int argc, char **argv)
 	{
 		if (generatedTests(settings.testMaxRleLen))
 		{
-			cleanBeforeExitError(settings);
+			cleanBeforeExitError(&settings, NULL);
 			return 1;
 		}
 		if (settings.fileIn == NULL)
@@ -351,7 +368,7 @@ main(int argc, char **argv)
 	struct Image image = {0};
 	if (loadImage(settings.fileIn, &image))
 	{
-		cleanBeforeExitError(settings);
+		cleanBeforeExitError(&settings, &image);
 		return 1;
 	}
 
@@ -367,15 +384,14 @@ main(int argc, char **argv)
 	if (uncomprImg == NULL)
 	{
 		fprintf(stderr, "Couldn't malloc uncompressed image.\n");
-		cleanBeforeExitError(settings);
+		cleanBeforeExitError(&settings, &image);
 		return 1;
 	}
 
 	// __E_VERSION_length is special: is out of bounds of array, and means we
 	// test all algorithms (starting at index 1, since 0 maps to one of the
 	// other implementations).
-	/* todo: ensure that repetitions are not optimized away
-	 */
+	// versionsUsed defaults to 1 for times-array size with single version.
 	size_t versionsUsed = 1;
 	if (settings.version == __E_VERSION_length)
 	{
@@ -413,7 +429,7 @@ main(int argc, char **argv)
 	{
 		free(image.data);
 		image.data = uncomprImg;
-		cleanBeforeExitError(settings);
+		cleanBeforeExitError(&settings, &image);
 		return 1;
 	}
 
@@ -424,13 +440,15 @@ main(int argc, char **argv)
 		image.data = uncomprImg;
 		if (writeImage(settings.fileOut, &image, stride))
 		{
-			cleanBeforeExitError(settings);
+			cleanBeforeExitError(&settings, &image);
 			return 1;
 		}
 	}
 
-	// todo: make sure memory is freed
-	// Let the OS cloes our remaining files?
+	// Let the OS close our remaining files on regular program execution.
 	// Files: C17: 7.21.3.5
+	free(settings.fileOutName);
+	free(image.colorTable);
+	free(image.data);
 	return 0;
 }
