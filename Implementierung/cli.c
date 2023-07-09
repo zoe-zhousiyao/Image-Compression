@@ -284,7 +284,7 @@ parseArgs(int argc, char **argv)
 			fprintf(stderr,
 					"-o requires an actual file, using -t is not enough.\n");
 		}
-		fprintf(stderr, "Missing positional argument.\n");
+		fprintf(stderr, "Missing positional argument. See `%s -h`\n", progName);
 		settings.exit = true;
 		settings.exitCode = EXIT_FAILURE;
 		return settings;
