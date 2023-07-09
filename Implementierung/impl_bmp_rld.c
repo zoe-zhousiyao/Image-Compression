@@ -65,6 +65,7 @@ noStrideCheck(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 		}
 		if (repetitions != 0)
 		{
+			size_t cur = yPos * width + xPos;
 			for (uint8_t i = 0; i < repetitions; i++)
 			{
 				if (yPos >= height)
@@ -93,7 +94,7 @@ noStrideCheck(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 				}
 
 				// Write color index to img.
-				img[yPos * width + xPos] = color;
+				img[cur++] = color;
 				xPos++;
 			}
 			continue;
@@ -156,18 +157,19 @@ noStrideCheck(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			}
 
 			// Prevent reading from memory that hasn't been written to.
+			size_t cur = yPos * width + xPos;
 			for (; yPos < newY; yPos++)
 			{
 				for (; xPos < width; xPos++)
 				{
-					img[yPos * width + xPos] = 0;
+					img[cur++] = 0;
 				}
 				xPos = 0;
 			}
 			// In final row (y): only write until newX
 			for (; xPos < newX; xPos++)
 			{
-				img[yPos * width + xPos] = 0;
+				img[cur++] = 0;
 			}
 			continue;
 		}
@@ -180,6 +182,7 @@ noStrideCheck(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			return 1;
 		}
 		// Increment dataPos after all values are copied.
+		size_t cur = yPos * width + xPos;
 		for (uint8_t i = 0; i < color; i++)
 		{
 			if (xPos >= width)
@@ -196,7 +199,7 @@ noStrideCheck(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			// dataPos + i is 1 before the value we need, example (__ padding):
 			// `00 03 01 02 03 __` -> i = 0 means `01` but dataPos + i points to
 			// `00 >03< 01 02 03 __`
-			img[yPos * width + xPos] = rle_data[dataPos + i + 1];
+			img[cur++] = rle_data[dataPos + i + 1];
 			xPos++;
 		}
 		dataPos += color;
@@ -212,11 +215,12 @@ noStrideCheck(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 	}
 
 	// Fill the rest of the buffer with 0.
-	for (; yPos < height; yPos++)
+	size_t tmp = yPos * width + xPos;
+	while (yPos++ < height)
 	{
-		for (; xPos < width; xPos++)
+		while (xPos++ < width)
 		{
-			img[yPos * width + xPos] = 0;
+			img[tmp++] = 0;
 		}
 	}
 
@@ -225,10 +229,18 @@ noStrideCheck(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 
 /* Breakeven performance wise of precalculate bounds check before looping
  * over repetitions is at ~16.
+ *
+ * One more change: where possible, pulled out index calculation to local var
+ * that gets incremented instead of recalculated. Only in some places, wasn't a
+ * positive change everywhere.
+ *
+ * Changed for loops from this style (; x < y; x++) to while(x++ < y) in some
+ * places. Wasn't good change everywhere, mostly got possible from pulling out
+ * index calculation to local var.
  */
 int
 bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
-		  uint8_t *img)
+		uint8_t *img)
 {
 	assert(rle_data != NULL);
 	assert(width > 0);
@@ -397,18 +409,19 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			}
 
 			// Prevent reading from memory that hasn't been written to.
+			size_t cur = yPos * stride + xPos;
 			for (; yPos < newY; yPos++)
 			{
 				for (; xPos < stride; xPos++)
 				{
-					img[yPos * stride + xPos] = 0;
+					img[cur++] = 0;
 				}
 				xPos = 0;
 			}
 			// In final row (y): only write until newX
 			for (; xPos < newX; xPos++)
 			{
-				img[yPos * stride + xPos] = 0;
+				img[cur++] = 0;
 			}
 			continue;
 		}
@@ -421,13 +434,14 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			return 1;
 		}
 		// Increment dataPos after all values are copied.
+		size_t cur = yPos * stride + xPos;
 		for (uint8_t i = 0; i < color; i++)
 		{
 			if (xPos >= width)
 			{
 				for (; xPos < stride; xPos++)
 				{
-					img[yPos * stride + xPos] = 0;
+					img[cur++] = 0;
 				}
 				xPos = 0;
 				yPos++;
@@ -441,7 +455,7 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 			// dataPos + i is 1 before the value we need, example (__ padding):
 			// `00 03 01 02 03 __` -> i = 0 means `01` but dataPos + i points to
 			// `00 >03< 01 02 03 __`
-			img[yPos * stride + xPos] = rle_data[dataPos + i + 1];
+			img[cur++] = rle_data[dataPos + i + 1];
 			xPos++;
 		}
 		dataPos += color;
@@ -457,11 +471,12 @@ bmp_rld(const uint8_t *rle_data, size_t len, size_t width, size_t height,
 	}
 
 	// Fill the rest of the buffer with 0.
-	for (; yPos < height; yPos++)
+	size_t tmp = yPos * stride + xPos;
+	while (yPos++ < height)
 	{
-		for (; xPos < stride; xPos++)
+		while (xPos++ < stride)
 		{
-			img[yPos * stride + xPos] = 0;
+			img[tmp++] = 0;
 		}
 	}
 
