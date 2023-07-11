@@ -6,6 +6,8 @@
 \usepackage{pgfplots}
 \usepackage{tikz}
 \usepackage{longtable}
+\usepackage{subfig}
+\usepackage{array,multirow}
 
 % Define bar chart colors
 %
@@ -17,6 +19,11 @@
 \definecolor{cadet}{HTML}{536872}
 \definecolor{bblue}{HTML}{4F81BD}
 \definecolor{rred}{HTML}{C0504D}
+
+\definecolor{bblue}{HTML}{4F81BD}
+\definecolor{rred}{HTML}{C0504D}
+\definecolor{ggreen}{HTML}{9BBB59}
+\definecolor{ppurple}{HTML}{9F4C7C}
 
 \definecolor{codegreen}{rgb}{0,0.6,0}
 \definecolor{codegray}{rgb}{0.5,0.5,0.5}
@@ -58,6 +65,22 @@
 \maketitle
 
 \section{Einleitung}
+Vielleicht / sollte noch etwas besser formuliert sein:\\
+\\
+Seit etwa einem Jahrzehnt herrscht ein exponentielles Wachstum in der Generation von Daten[https://www.statista.com/statistics/871513/worldwide-data-created/]. Durch den exponentiellen Charakter ist es von großer Relevanz, angemessene Kompressionsformate dafür zu wählen, vor allem wenn vieles nicht mehr lokal auf Endgeräten gespeichert wird, sondern über ein Netzwerk angefragt werden muss. Neben einer möglichst guten Kompressionsrate, ist auch die (De-/)Kompressionsgeschwindigkeit nicht zu vernachlässigen. Wir werden im weiteren die Bildkompression betrachten.\\
+\\
+Bei der Auswahl eines Algorithmus bzw des Formats ist folgendes besonders relevant:
+\begin{itemize}
+    \item Müssen die Bilder verlustfrei gespeichert werden?
+    \item Welche Farbtiefe hat das Bild, oder wie viele verschiedene Farben kommen vor?
+    \item Gibt es erkennbare Muster im Bild?
+    \item Ist die De-/Kompressionsgeschwindigkeit relevant?
+\end{itemize}
+Unter den verlustfreien Bildformaten sind .png, .bmp und .gif besonders bekannt und verbreitet. Wir befassen uns mit dem von Microsoft definierten Bitmap (BMP) file format, speziell den run-length encoded bitmaps mit 8 bits per pixel (rle8).\\
+Dieses Format 
+
+
+// --\\
 Unter Bilddekompression versteht man als eine Technologie, das komprimierte Bild in seiner ursprünglichen Form wiederherzustellen. Für die Dekomprimierung von Daten stehen verschiedene Algorithmen zur Verfügung. Hier wird die Algorithmus Run-Length-Encoding diskutiert. Gerade in der heutigen Zeit besitzt Themen aus der Bildverarbeitung breites Anwendungsspektrum. Dabei ist die Effizienz der angewendeten Algorithmen von großer Wichtigkeit, wo selbst kleine Unterschiede viel ausmachen können.
 \\Folgende Frage sind während der Analyse zu berücksichtigen: 
 \begin{itemize}	
@@ -166,7 +189,6 @@ primierten Daten, nicht nur ähnlich.
     \begin{tabular}{llllll}
         \toprule
         Bild  & SSIM(V1) & SSIM(V2) & SSIM(V3) & SSIM(V4) & SSIM(V5) \\
-        \midrule
         Lena& 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
         Robot & 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
         Heart & 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
@@ -196,20 +218,18 @@ Aus diesem Grund haben wir ein Bash-Shell-Skript erstellt, das automatisch eine 
     \end{figure}
 
 \section{Performanzanalyse}
-Im Folgenden werden die Performanz des Programms aus drei verschiedenen Aspekten analysieren: Laufzeitanalyse von vier Lösungsansätzen zur Dekomprimierung von BMP-Grafiken, Laufzeitanalyse von vier Lösungsansätzen zur Dekomprimierung von pixel Array, Compression ratio von BMP-Grafiken vor und nach der Dekomprimierung. Außerdem wird der Zeitaufwand anhand unterschiedlichen Eingabedateien analysiert und bewertet. 
+Im Folgenden werden die Performanz des Programms aus drei verschiedenen Aspekten analysieren: Laufzeitanalyse von fünf Lösungsansätzen zur Dekomprimierung von BMP-Grafiken, Laufzeitanalyse zur Dekomprimierung von pixel Array, Compression ratio von BMP-Grafiken vor und nach der Dekomprimierung. Außerdem wird der Zeitaufwand anhand unterschiedlichen Eingabedateien analysiert und bewertet. 
 \subsection{Laufzeitanalyse des Programms}
 Getestet wurde auf einem System mit AMD Ryzen 5 Prozessor, 4GHz, 8GB Arbeitsspeicher, Fedora 36, 64 Bit. Kompiliert haben wir mit GCC 8.1.0 und der Option -O3.
-\subsubsection{Zeitmessungsmethodik}
-Die Zeitmessung ist abhängig von Genauigkeit der Zeitpunkte mithilfe der Funktion clock\_gettime(CLOCK\_MONOTONIC, struct timespec *res). Vor und nach der Decompression wird die verbrauchte Zeit in nanosekunden gemessen und aufsummiert. Am Ende wird die Summe der Zeit durch Wiederholungsanzahl geteilt und enthält die durchschnittliche Laufzeit. Alle Tests sind in einer kontinuierlichen Zeit durchgeführt, um die Abweichungen am möglichsten zu verringern.
-\subsubsection{Zeitmessung bei Dekomprimierung von BMP}
-Unsere Kontrollgruppe besteht aus drei BMP Grafiken unterschiedlicher Größe, wobei das Bild von mushroom 1/5 der Größe von lena und das marbles das Fünffache der Größe von lena war. Mushroom ist 28KB, Lena ist 244KB, Marbles 972KB. Alle Lösungsansätzen werden auf jedes Bild separat angewandt, um zu testen, ob das Optimierungsschema von der Bildgröße beeinflusst wird und ob die Bildgröße in einem linearen Verhältnis zur Dekomprimierungszeit steht. 
+ \\Die Zeitmessung ist abhängig von Genauigkeit der Zeitpunkte mithilfe der Funktion clock\_gettime(CLOCK\_MONOTONIC, struct timespec *res). Vor und nach der Decompression wird die verbrauchte Zeit in nanosekunden gemessen und aufsummiert. Am Ende wird die Summe der Zeit durch Wiederholungsanzahl geteilt und enthält die durchschnittliche Laufzeit. Alle Tests sind in einer kontinuierlichen Zeit durchgeführt, um die Abweichungen am möglichsten zu verringern.
+\subsubsection{Optimierung mit Bound-Check vs. Naive C Implementierung}
+Unsere Kontrollgruppe besteht aus drei BMP Grafiken unterschiedlicher Größe, wobei das Bild von mushroom 1/5 der Größe von lena und das marbles das Fünffache der Größe von lena war. Mushroom ist 28KB, Lena ist 244KB, Marbles 972KB. Alle Lösungsansätzen werden auf jedes Bild separat angewandt. Damit wird die Laufzeit unterschiedlichen Ansätzen getestet. Außerdem wird getestet, ob die Bildgröße in einem linearen Verhältnis zur Dekomprimierungszeit steht. 
 Die Berechnung der Laufzeit wurden jeweils 2000 mal durchgeführt, um ein arithmetisches Mittel für jede Eingabegröße zu bilden. 
 \\Die Messergebnisse sind den folgenden Grafiken zu entnehmen:
 \\
-\\
 \begin{tikzpicture}
     \begin{axis}[
-        title=mushroom
+        title=mushroom,
         width  = 0.3*\textwidth,
         height = 5cm,
         major x tick style = transparent,
@@ -217,7 +237,7 @@ Die Berechnung der Laufzeit wurden jeweils 2000 mal durchgeführt, um ein arithm
         bar width=8pt,
         ymajorgrids = true,
         ylabel = {Laufzeit in ms},
-        symbolic x coords={V1,V2,V3,V4,V5},
+        symbolic x coords={Naive,Bound-Check},
         xtick = data,
         scaled y ticks = false,
         enlarge x limits=0.25,
@@ -230,9 +250,7 @@ Die Berechnung der Laufzeit wurden jeweils 2000 mal durchgeführt, um ein arithm
         }
     ]
         \addplot[style={arsenic,fill=arsenic,mark=none}]
-            coordinates {(V1,195)(V2,143)(V3,131)(V4,143)(V5,133)};
-
-        %\legend{V0,V1,V2,V4,V5}
+            coordinates {(Naive,98)(Bound-Check,78)};
     \end{axis}
 \end{tikzpicture}
 \begin{tikzpicture}
@@ -244,8 +262,7 @@ Die Berechnung der Laufzeit wurden jeweils 2000 mal durchgeführt, um ein arithm
         ybar=2*\pgflinewidth,
         bar width=8pt,
         ymajorgrids = true,
-        %ylabel = {Laufzeit in ms},
-        symbolic x coords={V1,V2,V3,V4,V5},
+        symbolic x coords={Naive,Bound-Check},
         xtick = data,
         scaled y ticks = false,
         enlarge x limits=0.25,
@@ -257,9 +274,8 @@ Die Berechnung der Laufzeit wurden jeweils 2000 mal durchgeführt, um ein arithm
                 column sep=1ex
         }
     ]
-        \addplot[style={arsenic,fill=arsenic,mark=none}]
-            coordinates {(V1,1053)(V2,833)(V3,694)(V4,727)(V5,730)};
-        %\legend{V0,V1,V2,V4,V5}
+        \addplot[style={bblue,fill=bblue,mark=none}]
+            coordinates {(Naive,635)(Bound-Check,695)};
     \end{axis}
 \end{tikzpicture}
 \begin{tikzpicture}
@@ -271,8 +287,40 @@ Die Berechnung der Laufzeit wurden jeweils 2000 mal durchgeführt, um ein arithm
         ybar=2*\pgflinewidth,
         bar width=8pt,
         ymajorgrids = true,
-        %ylabel = {Laufzeit in ms},
-        symbolic x coords={V1,V2,V3,V4,V5},
+        symbolic x coords={Naive,Bound-Check},
+        xtick = data,
+        scaled y ticks = false,
+        enlarge x limits=0.25,
+        ymin=0,
+        legend cell align=left,
+        legend style={
+                at={(.3,.6)},
+                anchor=south,
+                column sep=1ex
+        }
+    ]
+        \addplot[style={rred,fill=rred,mark=none}]
+            coordinates {(Naive,3941)(Bound-Check,4468)};
+    \end{axis}
+\end{tikzpicture}
+\\
+\\Der Unterschied zwischen der naiven Implementierung und BoundCheck besteht darin, dass BoundCheck-Ansatz nur einmal die Grenzen von Array bei Schreiboperation überprüft, während bei der naiven Implementierung eine Überprüfung der Grenzen für jedes Pixel durchgeführt wird. 
+\\Die obere Grafik zeigt, dass der optimierte Ansatz 20\% schneller als naive Implementation bei einem Bild der Größe 28KB. Im Gegensatz dazu verlangsamt sich der BoundCheck-Ansatz bei mittelgroßen Bildern lena um 9\% und bei großen Bildern marbles um 13\%.
+\\Der Grund könnte sein, dass die Optimierung der Überprüfung von Grenzen bei komplexen Bildern zu unübersichtlich ist. Die größen BMP Dateien könnte große color table und marker wie ``End of line''oder``move to new position'' enthalten. Diese führt zu mehr Overhead.
+\subsubsection{Optimierung mit Reduced-Memory-Access vs. Naive C Implementierung}
+Die Reduced-Memory-Access Implementation unterscheidet sich von Naive Ansatz bei Anzahl von Speicherzugriff. Daten wie ``repetition''und ``color''werden aus einem Array in lokale Variablen laden, damit wird viele Speicherzugriff spart.
+\\
+\begin{tikzpicture}
+    \begin{axis}[
+        title=mushroom,
+        width  = 0.3*\textwidth,
+        height = 5cm,
+        major x tick style = transparent,
+        ybar=2*\pgflinewidth,
+        bar width=8pt,
+        ymajorgrids = true,
+        ylabel = {Laufzeit in ms},
+        symbolic x coords={Naive,RMA},
         xtick = data,
         scaled y ticks = false,
         enlarge x limits=0.25,
@@ -285,137 +333,243 @@ Die Berechnung der Laufzeit wurden jeweils 2000 mal durchgeführt, um ein arithm
         }
     ]
         \addplot[style={arsenic,fill=arsenic,mark=none}]
-            coordinates {(V1,5066)(V2,5031)(V3,3925)(V4,4184)(V5,4096)};
-        %\legend{V0,V1,V2,V4,V5}
+            coordinates {(Naive,98)(RMA,71)};
     \end{axis}
 \end{tikzpicture}
+\begin{tikzpicture}
+    \begin{axis}[
+        title=lena,
+        width  = 0.3*\textwidth,
+        height = 5cm,
+        major x tick style = transparent,
+        ybar=2*\pgflinewidth,
+        bar width=8pt,
+        ymajorgrids = true,
+        symbolic x coords={Naive,RMA},
+        xtick = data,
+        scaled y ticks = false,
+        enlarge x limits=0.25,
+        ymin=0,
+        legend cell align=left,
+        legend style={
+                at={(.3,.6)},
+                anchor=south,
+                column sep=1ex
+        }
+    ]
+        \addplot[style={bblue,fill=bblue,mark=none}]
+            coordinates {(Naive,635)(RMA,720)};
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    \begin{axis}[
+        title=marbles,
+        width  = 0.3*\textwidth,
+        height = 5cm,
+        major x tick style = transparent,
+        ybar=2*\pgflinewidth,
+        bar width=8pt,
+        ymajorgrids = true,
+        symbolic x coords={Naive,RMA},
+        xtick = data,
+        scaled y ticks = false,
+        enlarge x limits=0.25,
+        ymin=0,
+        legend cell align=left,
+        legend style={
+                at={(.3,.6)},
+                anchor=south,
+                column sep=1ex
+        }
+    ]
+        \addplot[style={rred,fill=rred,mark=none}]
+            coordinates {(Naive,3941)(RMA,3520)};
+    \end{axis}
+\end{tikzpicture}
+\\Aus obere Grafik wird erkennt, dass der optimierte Ansatz3 27.55\% schneller als naive Implementation bei einem Bild der Größe 28KB. Die Performanz verbessert sich auch 10.68\% bei großem Bild marbles. Nur bei mittelgroßen Bildern lena verlangsamt sich der Ansatz3 um 13.39\%.
+\\Der Grund könnte sein, dass die mushroom und marbles relativ homogenen Farben mit vielen Farbewiederholung besitzen, während lena wengier Farbredundanz hat. Bei Wechsel zwischen unterschiedlichen Farbe wird Bild lena mit niedrigem Redundanz wird erzwingt, den Speicherplatz zu zugreifen.
 \\
-\\Es ist zu erkennen, dass bei klein BMP mushroom der Ansatz v3 ist der schnellste, während der naive Implementierung der langsamste ist. Wenn Lena als Eingabedatei in das Programm eingegeben wird, ist der v3-Ansatz am schnellsten, während v0 und v1 am langsamsten sind. Wenn alle Ansätze auf das große Bild marbles angewendet werden, zeigt der v3-Implementierung die beste Performanz, während v0, v1 und v2 am langsamsten sind. 
-\\
 \begin{tikzpicture}
 \begin{axis}[
-    width  = 0.3*\textwidth,
-    height = 5cm,
-    xlabel= Naive Ansatz,
-    ylabel=Laufzeit in ms,
-    xmin=0, xmax=2,
-    ymin=100, ymax=200,
-    xtick={0,1,2},
-    xticklabels={mushroom,lena,marbles},  
-    ytick={100,110,...,200}
-            ]
-\addplot[smooth,mark=*,blue] plot coordinates {
-    (0,195)
-    (1,150)
-    (2,143)
-};
+    title={Laufzeit von BMP verschiedener Größe},
+    xlabel={Größe in KB},
+    ylabel={Laufzeit in ms},
+    xmin=0, xmax=4,
+    ymin=0, ymax=5000,
+    xtick={0,1,2,3,4},
+    ytick={0,500,1000,...,5000},
+    legend pos=north west,
+    ymajorgrids=true,
+    grid style=dashed,
+    legend style={
+                at={(1.3,.1)},
+                anchor=south,
+                column sep=1ex
+        }
+]
+\addplot[
+    color=rred,
+    mark=square,
+    ]
+    coordinates {
+    (0,105)(1,95)(2,728)(3,1662)(4,4175)
+    };
+    \addplot[
+    color=ggreen,
+    mark=square,
+    ]
+    coordinates {
+    (0,74)(1,99)(2,766)(3,1770)(4,4806)
+    };
+    \addplot[
+    color=bblue,
+    mark=square,
+    ]
+    coordinates {
+     (0,85)(1,79)(2,641)(3,1474)(4,3838)
+    };
+    \addplot[
+    color=ppurple,
+    mark=square,
+    ]
+    coordinates {
+     (0,53)(1,83)(2,654)(3,1446)(4,3744)
+    };
+    \legend{V1,V2,V3,V7}    
 \end{axis}
-    \end{tikzpicture}    
-\begin{tikzpicture}
-\begin{axis}[
-    width  = 0.3*\textwidth,
-    height = 5cm,
-    xlabel= optimierung 1,
-    %ylabel=$Laufzeit in ms$,
-    xmin=0, xmax=2,
-    ymin=500, ymax=1200,
-    xtick={0,1,2},
-    xticklabels={mushroom,lena,marbles},   
-    ytick={500,600,...,1200}
-            ]
-\addplot[smooth,mark=*,blue] plot coordinates {
-    (0,1053)
-    (1,833)
-    (2,694)
-};
-\end{axis}
-    \end{tikzpicture}
-\begin{tikzpicture}
-\begin{axis}[
-    width  = 0.3*\textwidth,
-    height = 5cm,
-    xlabel=optimierung 2,
-    %ylabel=$Laufzeit in ms$,
-    xmin=0, xmax=2,
-    ymin=3000, ymax=6000,
-    xtick={0,1,2},
-    xticklabels={mushroom,lena,marbles},  
-    ytick={3000,4000,...,6000}
-            ]
-\addplot[smooth,mark=*,blue] plot coordinates {
-    (0,5066)
-    (1,5031)
-    (2,3925)
-};
-%\addlegendentry{Marbles}
-\end{axis}
-    \end{tikzpicture}
-\\Zusammenfassend kann man sagen, dass der v3 Ansatz am schnellsten ist. Dies liegt daran, dass optimierte Ansatz 3 die Wiederholungsantzahl und Farben aus den Schleife ausgenommen,d.h. die zwei Variablen schon berechnet bevor in inner-schleifen eintritt, damit wird Zugriff auf Speicherplatz reduzieren und zu schneller Laufzeit führt.
-Des Weiteren kann man erkennen, dass alle Implementierungen lineare Laufzeit mit zunehmenden Dateigröße haben. Je größer die BMP Datei ist, desto länger die Laufzeit. Die Ursache ist, dass BMP Datei aus BmpHeader, InfoHeader, color table und pixel Array besteht. Die Größe von ersten zwei Bestandteilen sind fest. BMP Dateien mit einer großen Größe besitzen oft eine große Farbpalette und lange Pixel Array. Längere Pixel Array führt zu mehr Interation und langere Laufzeit.
-\\Um die Performanz der sieben Lösungsansätzen weiter zu analysieren, wird jeweils die Laufzeit bei Eingabe mit unterschiedlichen Farbredundanz verglichen. 
-\\In den folgenden sind Lena und der Roboter eine Kontrollgruppe, weil die beiden Bilder ähnlich groß sind und Lena mehr Farben und eine geringere Farbwiederholungsrate hat
+\end{tikzpicture}
+\subsubsection{Einfluss der Farbwiederholung auf die Optimierungsgeschwindigkeit}
+Um die Performanz der vier Lösungsansätzen weiter zu analysieren, wird jeweils die Laufzeit bei Eingabe mit unterschiedlichen Farbredundanz verglichen. 
+\\In den folgenden sind Lena und Lena\_Gray, Barbara und Barbara\_gray zwei Kontrollgruppe. Lena und Lena\_Gray haben gleiche Größe, der einzelen Unterschied ist: Lena besitzt inhomogenen Farben und eine geringere Farbwiederholungsrate, während lena\_Gray homogenen Farben und damit eine höhere Farberedundanz hat. Gleich wie Barbara und Barbara\_Gray.
+\\\begin{figure}[h]
+\centering
+\subfloat[lena color]{\label{4figs-a} \includegraphics[width=0.20\textwidth]{ausarbeitung/img/lena_8bpp_uncompressed.jpg}}% The "%" masks the line break.
+\hfill
+\subfloat[lena grayscale]{\label{4figs-b} \includegraphics[width=0.20\textwidth]{ausarbeitung/img/lena_gray.jpg}}%
+\hfill
+\subfloat[marbles color]{\label{4figs-c} \includegraphics[width=0.20\textwidth]{ausarbeitung/img/marbles_color_com.jpg}}%
+\hfill
+\subfloat[marbles grayscale]{\label{4figs-d} \includegraphics[width=0.20\textwidth]{ausarbeitung/img/marbles_grayscale_com.jpg}}%
+%\caption{Four sub-floats.}
+\label{4figs}
+\end{figure}
+%See \figurename~\ref{4figs-b} and \figurename~\ref{4figs-d}.
 Die zwei Proben werden absichtlich gemessen, um den Einfluss von Farbewiederholung auf Laufzeit der Lösungsansätzen zu anlysieren.
 \\Die Messergebnisse sind den folgenden Grafiken zu entnehmen:
 \\
 \begin{tikzpicture}
-\begin{axis}[
-    width  = 0.35*\textwidth,
-    height = 6cm,
-    xlabel=lena,
-    ylabel=Laufzeit in ms,
-    xmin=0, xmax=5,
-    ymin=500, ymax=1200,
-    xtick={0,1,2,3,4,5},
-    xticklabels={V0,V1,V2,V3,V4,V5},   
-    ytick={500,600,...,1200}
-            ]
-\addplot[smooth,mark=*,blue] plot coordinates {
-    (0,1053)
-    (1,1053)
-    (2,833)
-    (3,694)
-    (4,727)
-    (5,730)
-};
-%\addlegendentry{lena}
-\end{axis}
-    \end{tikzpicture}
+    \begin{axis}[
+        width  = 0.4*\textwidth,
+        height = 5cm,
+        major x tick style = transparent,
+        ybar=2*\pgflinewidth,
+        bar width=6pt,
+        ymajorgrids = true,
+        symbolic x coords={lena,gray},
+        ylabel = {Laufzeit in ms},
+        xtick = data,
+        scaled y ticks = false,
+        enlarge x limits=0.35,
+        ymin=0,
+        legend cell align=left,
+        legend style={
+                at={(1.3,.1)},
+                anchor=south,
+                column sep=1ex
+        }
+    ]
+        \addplot[style={blue,fill=blue,mark=none}]
+            coordinates {(lena,728)(gray,344)};
+        \addplot[style={burgundy,fill=burgundy,mark=none}]
+              coordinates {(lena,766)(gray,341)};
+        \addplot[style={orange,fill=orange,mark=none}]
+             coordinates {(lena,641)(gray,258)};
+        \addplot[style={amber,fill=amber,mark=none}]
+              coordinates {(lena,647)(gray,256)};
+        \addplot[style={blue,fill=blue,mark=none}]
+             coordinates {(lena,612)(gray,319)};
+        \addplot[style={cadet,fill=cadet,mark=none}]
+              coordinates {(lena,654)(gray,329)};
+        %\legend{v1,v2,v3,v4,v6}
+    \end{axis}
+\end{tikzpicture}
 \begin{tikzpicture}
-\begin{axis}[
-    width  = 0.35*\textwidth,
-    height = 6cm,
-    xlabel=mushroom,
-    %ylabel=$Laufzeit in ms$,
-    xmin=0, xmax=5,
-    ymin=100, ymax=200,
-    xtick={0,1,2,3,4,5},
-    xticklabels={V0,V1,V2,V3,V4,V5},  
-    ytick={100,110,...,160}
-            ]
-\addplot[smooth,mark=*,blue] plot coordinates {
-    (0,195)
-    (1,195)
-    (2,143)
-    (3,131)
-    (4,143)
-    (5,133)
-};
-%\addlegendentry{mushroom}
-\end{axis}
-    \end{tikzpicture}
+    \begin{axis}[
+        width  = 0.4*\textwidth,
+        height = 5cm,
+        major x tick style = transparent,
+        ybar=2*\pgflinewidth,
+        bar width=6pt,
+        ymajorgrids = true,
+        symbolic x coords={marbles,gray},
+        %ylabel = {Laufzeit in ms},
+        xtick = data,
+        scaled y ticks = false,
+        enlarge x limits=0.35,
+        ymin=0,
+        legend cell align=left,
+        legend style={
+                at={(1.4,.2)},
+                anchor=south,
+                column sep=1ex
+        }
+    ]
+        \addplot[style={blue,fill=blue,mark=none}]
+            coordinates {(marbles,4175)(gray,4940)};
+        \addplot[style={burgundy,fill=burgundy,mark=none}]
+              coordinates {(marbles,4806)(gray,4373)};
+        \addplot[style={orange,fill=orange,mark=none}]
+             coordinates {(marbles,3838)(gray,3586)};
+        \addplot[style={amber,fill=amber,mark=none}]
+              coordinates {(marbles,3807)(gray,3626)};
+        \addplot[style={blue,fill=blue,mark=none}]
+             coordinates {(marbles,3435)(gray,3302)};
+        \addplot[style={cadet,fill=cadet,mark=none}]
+              coordinates {(marbles,3744)(gray,3473)};
+        \legend{Naive,BoundCheck,RMA,LocalArray,Combined,MainVersion}
+    \end{axis}
+\end{tikzpicture}
+\\Somit lässt sich erkennen, alle fünf Ansätzen läuft bei der Dekomprimierung von Bildern mit hoher Farbewiederholungsrate deutlicher kürzerer Zeit als bei der Dekomprimierung von Bildern mit geringer Farbredundanz. 
 \\
-\\Somit lässt sich erkennen, dass Lösungsansatz 2 die schnellste Dekomprimierungsgeschwindigkeit und die beste Leistung aufweist, wenn wir den Einfluss der Bildgröße vernachlässigen und uns nur auf die Farbwiederholung konzentrieren.
+\begin{center}
+    \begin{tabular}[t]{>{\bfseries}p{1cm} lll}
+    \toprule
+            & \multicolumn{3}{c}{\textbf{lena}} \\
+    \cmidrule(lr){2-4}
+\multirow{-2}{=}{V}
+            & \textbf{color}  & \textbf{gray}  & \textbf{increase} \\ 
+    \hline
+V1 & 728  & 344  & 52.74 \\
+V2 & 766  & 341  & 55.48\\
+V3 & 641  & 258  & 59.75\\
+V4 & 647  & 256  & 60.43\\
+V6 & 612  & 319  & 47.88\\
+V7 & 654  & 329  & 49.69\\
+    \bottomrule
+    \end{tabular}%
+    \begin{tabular}[t]{>{\bfseries}p{1cm} lll}
+    \toprule
+            & \multicolumn{3}{c}{\textbf{marbles}} \\
+    \cmidrule(lr){2-4}
+\multirow{-2}{=}{V}
+            & \textbf{color}  & \textbf{gray}  & \textbf{increase} \\
+    \hline
+V1   &  4175  & 4940  &  -18.32\\
+V2   &  4806  & 4373  &  9\\
+V3   &  3838  & 3586  &  6.56\\
+V4   &  3807  & 3626  &   4.75\\
+V6   &  3435  & 3302  &   3.34\\
+V7   &  3744  & 3473  &   7.23\\
+    \bottomrule
+    \end{tabular}
+\end{center}
+
+Die obige Tabelle zeigt, dass die kombinierte Version 6 den höchsten Speedup von 54,49\% hat. Interessanterweise haben Ansatz 3 und 4, jeweils 26.45\% und 27.62\% erhört, nicht so viel Speedup wie der naive Implementierung, was vielleicht daran liegt, dass sich die Laufzeit bei Verarbeitung von farbigen BMP Dateien bereits viel verkürzt, so dass die Speedups nicht so stark optimiert werden.
 \subsubsection{Zeitmessung bei Dekomprimierung von Pixel Array}
-In letztem Abschnitt wird die gesamte BMP Datei als Eingabedatei betrachtet. Eine BMP-Datei besteht aus vier Teilen: BMPHeader, InfoHeader, color table und Pixel-Array.Die beiden Headergrößen sind fest, die Palette und das Array ändern sich dynamisch.Diese beiden Bereiche nehmen in der Regel den größten Teil des Speicherplatzes ein. 
+In letztem Abschnitt wird die gesamte BMP Datei als Eingabedatei betrachtet. Eine BMP-Datei besteht aus vier Teilen: BMPHeader, InfoHeader, color table und Pixel-Array. Die beiden Headergrößen sind fest, die Palette und das Array ändern sich dynamisch.Diese beiden Bereiche nehmen in der Regel den größten Teil des Speicherplatzes ein. 
 \\RLE-Algorithmus wird nur auf das Pixel-Array angewendet. Wenn das Pixel-Array als Probe betrachten wird und die Laufzeit der Lösungsansätze gemessen wird, kriegen wir eine neue Perspektive für die Performanzanalyse. Dies hilft uns, Algorithmus und die Eigenschaft von BMP besser zu verstehen.
 \\Diese Funktion generiert gleichmäßig verteilte Test case mit einer festgelegten maximalen Länge. Die Durchläufe sind gleichmäßig von 1 bis n (maximal 255) verteilt.
 Alle Versionen wurden mit Bildern verschiedener Größen getestet und mit vielen Wiederholungen durchgeführt. Dadurch kann man vergleichen, wie die Algorithmen bei verschiedenen Längen funktionieren.
-\begin{lstlisting}
-int
-generatedTest(uint64_t repetitionx,uint32_t width,uint32_t 
-        height,uint8_t maxRleLen,bool reseed,unsigned int seed)
-{...}
-\end{lstlisting}
 Mithilfe die Flagge ``--testRleLen n'' können wir den Test durchführen. z.B. ``--testRleLen 20'' heißt, die Länge von Pixel Array zwischen 1 und 20 ist, die durchnittliche Länge ist 10 oder 11. Die Testergebnisse sind in der folgenden Tabelle dargestellt.
 \begin{table}[h]
     \centering
@@ -435,117 +589,53 @@ Mithilfe die Flagge ``--testRleLen n'' können wir den Test durchführen. z.B. `
         \bottomrule
     \end{tabular}
 \end{table}
-\\platzhalzer Grafik wenn nötig
 \\
 \begin{tikzpicture}
-    \begin{axis}[
-        width  = 0.55*\textwidth,
-        height = 6cm,
-        major x tick style = transparent,
-        ybar=2*\pgflinewidth,
-        bar width=7pt,
-        ymajorgrids = true,
-        ylabel = {Laufzeit in ms},
-        symbolic x coords={512X512,1000X1000,1920X1080},
-        xtick = data,
-        scaled y ticks = false,
-        enlarge x limits=0.25,
-        ymin=0,
-        legend cell align=left,
-        legend style={
-                at={(.1,.4)},
+\begin{axis}[
+    title={Ausführungszeit von RunLength verschiedener Länge},
+    xlabel={avg in Pixel},
+    ylabel={Laufzeit in ms},
+    xmin=0, xmax=40,
+    ymin=0, ymax=2000,
+    xtick={0,1,2.5,9.5,16,32},
+    ytick={0,100,200,300,400,500,600,...,2000},
+    legend pos=north west,
+    ymajorgrids=true,
+    grid style=dashed,
+    legend style={
+                at={(1.3,.1)},
                 anchor=south,
                 column sep=1ex
         }
+]
+
+\addplot[
+    color=rred,
+    mark=square,
     ]
-        \addplot[style={arsenic,fill=arsenic,mark=none}]
-            coordinates {(512X512, 457) (1000X1000,1715) (1920X1080,3710)};
-
-        \addplot[style={burgundy,fill=burgundy,mark=none}]
-              coordinates {(512X512, 457) (1000X1000,1715) (1920X1080,3710)};
-        \addplot[style={orange,fill=orange,mark=none}]
-             coordinates {(512X512,510) (1000X1000,1977) (1920X1080,4301)};
-
-        \addplot[style={amber,fill=amber,mark=none}]
-              coordinates {(512X512, 409) (1000X1000,1565) (1920X1080,3369)};
-        \addplot[style={blue,fill=blue,mark=none}]
-             coordinates {(512X512, 409) (1000X1000,1585) (1920X1080,3451)};
-        \addplot[style={cadet,fill=cadet,mark=none}]
-              coordinates {(512X512, 411) (1000X1000,1600) (1920X1080,3310)};
-
-        \legend{V0,V1,V2,V4,V5}
-    \end{axis}
-\end{tikzpicture}
-\begin{tikzpicture}
-    \begin{axis}[
-        width  = 0.35*\textwidth,
-        height = 6cm,
-        major x tick style = transparent,
-        ybar=2*\pgflinewidth,
-        bar width=8pt,
-        ymajorgrids = true,
-        %ylabel = {Laufzeit in ms},
-        symbolic x coords={4000X4000},
-        xtick = data,
-        scaled y ticks = false,
-        enlarge x limits=0.25,
-        ymin=0,
-        legend cell align=left,
-        legend style={
-                at={(.2,.6)},
-                anchor=south,
-                column sep=1ex
-        }
+    coordinates {
+    (1,1172)(2.5,2022)(9.5,1036)(16,833)(32,347)
+    };
+    \addplot[
+    color=ggreen,
+    mark=square,
     ]
-        \addplot[style={arsenic,fill=arsenic,mark=none}]
-            coordinates {(4000X4000,28821)};
-        \addplot[style={burgundy,fill=burgundy,mark=none}]
-              coordinates {(4000X4000,28821)};
-        \addplot[style={orange,fill=orange,mark=none}]
-             coordinates {(4000X4000,32335)};
-        \addplot[style={amber,fill=amber,mark=none}]
-              coordinates {(4000X4000,25270)};
-        \addplot[style={blue,fill=blue,mark=none}]
-             coordinates {(4000X4000,25338)};
-        \addplot[style={cadet,fill=cadet,mark=none}]
-              coordinates {(4000X4000,24899)};
-
-        %\legend{TreeScore $V0$,TreeScore $V1$,TreeScore $V2$,TreeScore $V4$,TreeScore $V5$}
-    \end{axis}
+    coordinates {
+    (1,1347)(2.5,1788)(9.5,785)(16,637)(32,191)
+    };
+    \addplot[
+    color=bblue,
+    mark=square,
+    ]
+    coordinates {
+     (1,544)(2.5,1279)(9.5,435)(16,236)(32,176)
+    };
+    \legend{V1,V2,V7}    
+\end{axis}
 \end{tikzpicture}
-\\
-Je länger das Pixel Array ist, desto besser ist die Performanze. Der erste Fall ist worst case, wenn average length genau 1 ist, d.h rle kompriniert gar nicht, verdreifacht die Laufzeit.
-Wenn Länge zwischen 1 und 4, also average 2 ist,verdoppelt sich die Ausführungszeit. Wenn Länge in Intervall 1 und 18 liegt, die Laufzeit is sehr nähe von V1.
-Vergleich mit dem Ergebnissen von BMP Datei.
-\\Die Ursache liegt darin, dass die pixel value in random generierten Array 
-gleichmäßig verteilt sind. Bei BMP Datei mit dichten Farbewiederholung ist die Laufzeit deutlich schneller als gleichmäßig verteilt Pixel Array.
-\subsection{Datenmengeanalyse}
-In diesem Abschnitt wird die Größe vor und nach der Dekomprimierung durchgeführt. Bei den Bildern lena und marbles gibt es nur wenige wiederholte Pixelfarben, während bei robot, heart, turtles und mushroom viele wiederholte Pixelfarben vorhanden sind.
-\\Die folgende Tabelle zeigt die Veränderung der Bildgröße von 6 Bildern vor und nach der Dekomprimierung.
-\\Die getesteten Bilder befinden sich im Ordner /Ausarbeitung/img.
-\begin{table}[h]
-    \centering
-    \caption{Dateigröße vor und nach Dekompression}
-    \label{tab:my_label}
-    \begin{tabular}{lllll}
-        \toprule
-        name & uncompressed size & compressed size & ratio\\
-        \midrule
-        Robot & 27666 & 4774 &   \\
-        Heart & 51574 & 3476 &  \\
-        Turtules & 50730 & 39532 & \\
-        Mushroom & 51210 &  26348 &  \\
-        Marbles & 1422566 & 991990 &  \\
-        Land2 & 787578 & 762012 & \\
-        Lena & 263290 & 250040 & \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-\\Heart hat relativ homogenen Farben, zahlreiche rot und weiße Pixel. Die wiederholenden Pixelblöcken können erheblich auf nur 2 Bytes komprimiert werden, deswegen hat es einen großen Unterschied in der Dateigröße vor und nach der Kompression.
-\\Im Gegensatz dazu haben Bilder wie Lena und Marbles, die mit wenigen Farbwiederholungen sind, eine sehr geringe Kompressionsrate. Im Extremfall kann die Datenmenge durch die RLE-Kompression sogar noch größer werden.
-Daraus wird geschlossen, dass die Höhe der RLE-Kompressionsrate abhängig weitgehend
-von den Eigenschaften des Bildes selbst ist. Je größer der Bildblock mit der
-gleichen Farbe, desto höher ist die erzielte Kompressionsrate.
+\\Daraus lässt sich folgern, dass worst case bei durchschnittliche Länge 1 vorkommt,  also RLE-Algorithmus komprimiert gar nicht. Im diesen Fall verdreifachen die Laufzeit, die naive Implementation braucht. Bei durchschnittliche Länge 2, dann verdoppelt sich die Laufzeit. Wenn die Länge von Array zwischen 1 und 18 liegt, die Laufzweit gleich wie Naive Implementation.
+Je länger das Pixel Array ist, desto besser ist die Performanze
+\\Die Ursache liegt darin, dass die pixel value in random generierten Array gleichmäßig verteilt sind. Bei BMP Datei mit dichten Farbewiederholung ist die Laufzeit deutlich schneller als gleichmäßig verteilt Pixel Array.
 \section{Zusammenfassung und Ausblick}
 In diesem Projekt wird versucht, eine effiziente Implementierung zum Dekomprimieren von RLE-komprimierten BMP-Grafiken zu finden.
 \\Im Rahmen der Optimierungsansatz 2 wird wiederholungsanzahl und used color ausgenommen und berechnet. Dieser Ansatz reduziert die Anzahl von Zugriff auf Speicher, damit erfüllt er das Ziel der Optimierung. 
