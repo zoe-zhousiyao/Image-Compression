@@ -143,7 +143,7 @@ Der Vorteil dieser Implementierung in C ist, dass der Code logisch verständlich
 \subsection{Image Vergleich}
 In unserem Experiment haben wir zur Bewertung der Ähnlichkeit zwischen den ursprünglichen dekomprimierten Daten und den getesteten generierten dekomprimierten Daten die SSIM-Methode ausgewählt. SSIM (Structural Similarity Index)~\cite{ssim1} ist ein Qualitätsmaß für die Ähnlichkeit von Bildern. Es wurde entwickelt, um die Wahrnehmung des menschlichen visuellen Systems nachzuahmen. Der SSIM-Index bewertet die strukturelle Ähnlichkeit zwischen zwei Bildern, indem er die Helligkeit, den Kontrast und die Struktur berücksichtigt. \\
  Der SSIM-Index kann Werte zwischen -1 und 1 annehmen, wobei 1 eine perfekte Ähnlichkeit zwischen den Bildern darstellt. Ein Wert von 1 bedeutet, dass die Bilder in Bezug auf Helligkeit, Kontrast und Struktur nahezu identisch sind. Ein Wert nahe bei -1 zeigt an, dass die Bilder sehr unterschiedlich sind. Um den SSIM-Index zu berechnen, werden die Originalbilder unkomprimierten Bilder und die generierten unkomprimierten Bilder miteinander verglichen. Die Helligkeit, der Kontrast und die Struktur werden für jedes Fenster berechnet und zu einem Gesamt-Score zusammengefasst. \\
-Die Änlichkeit zwischen zwei Bilder $x$ und $y$ von Größe NxN ist mit folgenden Formula dagestellt~\cite{ssim1}:
+Die Änlichkeit zwischen zwei Bilder $x$ und $y$ von Größe NxN ist mit %folgenden Formula dagestellt~\cite{ssim1}:
 \begin{equation}
     \mathbf{SSIM}(x,y) = \frac{(2\mu_{x}\mu_{y} + c_1)(2\sigma_{xy} + c2)}{(\mu_{x}^{2}+\mu_{y}^2+c_{2})}
 \end{equation}
