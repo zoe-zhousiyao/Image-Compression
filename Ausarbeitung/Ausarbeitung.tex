@@ -9,7 +9,7 @@
 \usepackage{subfig}
 \usepackage{array,multirow}
 \usepackage{graphicx}
-\graphicspath{{./images/}}
+\pgfplotsset{compat=1.8}
 
 % Define bar chart colors
 %
@@ -67,7 +67,7 @@
 \maketitle
 
 \section{Einleitung}
-Seit mindestens einem Jahrzehnt herrscht ein exponentielles Wachstum bei der Generation von Daten. Durch den schnellen Zuwachs ist es von großer Relevanz, dise angemessen zu Komprimieren, vor allem wenn vieles nicht mehr lokal auf Endgeräten gespeichert wird, sondern über Netzwerke abgerufen wird. Neben einer möglichst guten Kompressionsrate, ist auch die De-/Kompressionsgeschwindigkeit nicht zu vernachlässigen. Wir werden im weiteren die Bilddekompression betrachten.
+Seit mindestens einem Jahrzehnt herrscht ein exponentielles Wachstum bei der Generation von Daten~\cite{bmp1}. Durch den schnellen Zuwachs ist es von großer Relevanz, dise angemessen zu Komprimieren, vor allem wenn vieles nicht mehr lokal auf Endgeräten gespeichert wird, sondern über Netzwerke abgerufen wird. Neben einer möglichst guten Kompressionsrate, ist auch die De-/Kompressionsgeschwindigkeit nicht zu vernachlässigen. Wir werden im weiteren die Bilddekompression betrachten.
 \\
 Bei der Auswahl des Dateiformats, und dem zugehörigen Algorithmus ist folgendes besonders relevant:
 \begin{itemize}
@@ -76,18 +76,32 @@ Bei der Auswahl des Dateiformats, und dem zugehörigen Algorithmus ist folgendes
     \item Gibt es erkennbare Muster im Bild?
     \item Ist die De-/Kompressionsgeschwindigkeit relevant?
 \end{itemize}
-Unter den verlustfreien Bildformaten sind .png, .bmp und .gif besonders bekannt und verbreitet. Wir befassen uns mit dem von Microsoft definierten Bitmap (BMP) file format, speziell den run-length encoded bitmaps mit 8 bits per pixel (rle8). Dieses kann verwendet werden, wenn es nicht mehr als 256 verschiedene Farben im Bild gibt. Wir werden verschiedene Ansätze zum Optimieren der Dekompressionsgeschwindigkeit, sowie Kombinationen dieser, betrachten.\\
+Unter den verlustfreien Bildformaten sind \.png, \.bmp und \.gif besonders bekannt und verbreitet. Wir befassen uns mit dem von Microsoft definierten Bitmap (BMP) file format, speziell den run-length encoded bitmaps mit 8 bits per pixel (rle8). Dieses kann verwendet werden, wenn es nicht mehr als 256 verschiedene Farben im Bild gibt. Wir werden verschiedene Ansätze zum Optimieren der Dekompressionsgeschwindigkeit, sowie Kombinationen dieser, betrachten.\\
 \\
-Bmp rle8 Dateien bestehen mindestens aus zwei Headern, welche Metadaten des Bildes speichern, einem ``Color Table''mit bis zu 256 Einträgen und den Bilddaten. Zum decoden sind nach dem Parsen der Datei nur die Bilddaten notwendig und der Aufbau der übrigen Elemente wird hier nicht weiter erklärt.\\
+Bmp rle8 Dateien bestehen mindestens aus zwei Headern, welche Metadaten des Bildes speichern, einem ``Color Table''mit bis zu 256 Einträgen und den Bilddaten. Zum decoden sind nach dem Parsen der Datei nur die Bilddaten notwendig und der Aufbau der übrigen Elemente wird hier nicht weiter erklärt.
 \\
-Die Pixelinformationen werden entweder in ``run length'' encoded mode oder in ``absolute mode'' gespeichert, zusätzlich gibt es noch einige control codes.\\
-Run length encoded Daten sind Tupel von 2 1-Byte Werten, wobei der erste Wert die Anzahl der Wiederholungen des zweiten Wertes beschreibt. Der Zweite ist ein Index im Color Table.\\
-Wenn 0 Wiederholungen angegeben sind, ist ein Control Code gegeben. In dem Fall gibt der folgende Wert an[todo: ist hier eine Liste besser?], ob die Zeile zu Ende ist (EOL: 0), ob die Datei zu Ende ist (EOF: 1) oder ob ein Teil der Bilddaten undefiniert ist (Delta: 2). Bei einem Wert von $x>=3$ sind $x$ folgende Pixel in absolute mode angegeben. Wenn Werte undefiniert sind (z.B. durch Delta oder EOL vor tatsächlichen Zeilenende), werden diese in der uncompressed Bitmap als $0$ eingetragen, da dies der erste Index im Color Table ist, und dieser mindestens einen Eintrag haben muss. [Wahrscheinlich kann man Rle8 besser beschreiben (vielleicht mit Grafik)]\\
+Die Pixelinformationen werden entweder in ``run length'' encoded mode oder in ``absolute mode'' gespeichert, zusätzlich gibt es noch einige Escape-Zeichen~\cite{bmp2}.
+\\
+Run length encoded Daten sind Tupel von 2 1-Byte Werten, wobei der erste Wert die Anzahl der Wiederholungen des zweiten Wertes beschreibt. Der Zweite ist ein Index im Color Table.z.B. Die Bedeutung von [03 04] dekomprimiert zu [04 04 04].
+Wenn 0 Wiederholungen angegeben sind, ist ein Escape-Zeichen gegeben. In dem Fall gibt der folgende Wert an:
+\begin{itemize}
+    \item 0: Ende der Zeile
+    \item 1: Ende der Bitmap
+    \item 2: Delta. Ein Teil der Bilddaten undefiniert. Die nach dem Escape folgenden 2 Bytes enthalten einen vorzeichenlosen Wert, der angibt, wie weit der nächste Pixel von der aktuellen Position nach rechts und nach oben verschoben ist, z.B. Die Bedeutung von [00 02 05 01] ist, dass der aktuelle Zeiger 5 Byte nach rechts und dann eine Zeile nach unten geschoben wird, d.h. ein Teil der Pixel wird übersprunge.
+    \item $x>=3$: Bei einem Wert von $x>=3$ sind $x$ folgende Pixel in absolute mode angegeben. Wenn Werte undefiniert sind (z.B. durch Delta oder EOL vor tatsächlichen Zeilenende), werden diese in der uncompressed Bitmap als $0$ eingetragen, da dies der erste Index im Color Table ist, und dieser mindestens einen Eintrag haben muss. z.B. [00 03 45 56 67 00] dekomprimiert zu [45 56 67]. [00 04 39 56 67 12] dekomprimiert zu [39 56 67 12].
+    Wenn das zweite Byte eine gerade Zahl ist, ist die Struktur wie oben beschrieben.Wenn das zweite Byte eine ungerade Zahl ist, wird am Ende dieser Dateneinheit eine zusätzliche $00$ angefügt
+\end{itemize}
 In uncompressed Bitmaps sind die Bildinformationen als Array von Indizes gespeichert, die ebenfalls in den Color Table zeigen. Hier ist lediglich zu beachten, dass im Speicher die Zeilen (image width) als vielfaches von 4-Byte gespeichert werden und wenn nötig ``padding'' eingefügt werden muss. Diese tatsächliche Breite im Speicher nennt sich ``stride''.\\
 \\
-Verglichen haben wir den Einfluss von Änderungen über die zu wiederholenden Werte zu iterieren, Möglichkeiten Speicherzugriffe zu reduzieren und if-else branching zu reduzieren. Außerdem haben wir ausgewählte Operationen gegen Simd- und memset-Implementierungen gemessen. Abschließend haben wir vielversprechende Ansätze kombiniert.\\
-\\TODO: Ergebnissen zusammenfassen
-
+Die Lauflängenkodierung bzw. RLE ist ein Algorithmus, der in Windows zur Kompression
+von Bilddateien verwendet wird. Windows unterstützt Formate zum Komprimieren
+von Bitmaps, die ihre Farben mit 8 oder 4 Bit pro Pixel definieren.Die Grundidee ist, dass benachbarte Pixel mit derselben Farbe in einer Scanzeile durchzwei Bytes dargestellt werden. [9] Das erste Byte ist die Anzahl derWiederholungen
+des Pixels, das Zweite ist der Wert oder die Farbe des Pixels, z.B.
+RRRRRRRRGGBBBBBB —–> 8R2G6B
+Nach der RLE-Kompression ist die Länge der Zeichenfolge signifikant kürzer als vorher.\\
+\\Verglichen haben wir den Einfluss von Änderungen über die zu wiederholenden Werte zu iterieren, Möglichkeiten Speicherzugriffe zu reduzieren und if-else branching zu reduzieren. Außerdem haben wir ausgewählte Operationen gegen Simd- und memset-Implementierungen gemessen. Abschließend haben wir vielversprechende Ansätze kombiniert.\\
+\\
+Drei Optimierungsansatz(V3,V4,V6) hat eine Leistungsverbesserung von ungefähr 10\% erzielt, bei BMP mit höheren Farbewiederholung sogar 20\% d. h. bei der Dekomprimierung des BMP Datei wird die Laufgeschwindigkeit im Vergleich zum naiven Algorithmus um 10 \% verringert. Nach der Performanzanalyse der verschiedenen Ansätzen kamen wir zu den folgenden drei Schlussfolgerungen: 1. je höher die Farbwiederholungsrate des Bildes ist, desto kürzer läuft der Algorithmus; 2. je größer das Bild ist, desto länger läuft der Algorithmus; und 3. je länger das Pixel Array ist, desto kürzer läuft der Algorithmus, wenn das Pixel Array gleichmäßig verteilte ist.
 \section{Lösungsansatz}
 aaaaaaaaaaaaaaaaaaaa\\
 todo:\\
@@ -102,48 +116,40 @@ subsection simd/memset\\
 subsection finale version (nicht zuerst combiner2,3)\\
 \\----------\\
 
-Im nächsten Abschnitt werden die konkrete Implementierung des Bilddekompressionsalgorithmus genauer betrachtet.
-Die Aufgabe des praktischen Teils des Projekts besteht darin, eine komprimierte Bitmap einzulesen und sie mit Hilfe des RLE-Algorithmus in eine unkomprimierte Bitmap umzuwandeln.
+Im nächsten Abschnitt werden die konkrete Implementierung des Bilddekompressionsalgorithmus genauer betrachtet. Die Aufgabe des praktischen Teils des Projekts besteht darin, eine komprimierte Bitmap einzulesen und sie mit Hilfe des RLE-Algorithmus in eine unkomprimierte Bitmap umzuwandeln.
 \\Die Funktion nimmt dabei einen Pointer auf die lauflängenkodierten Pixelwerte, sowie weitere Metadaten als Parameter und schreibt die unkomprimierten Pixelwerte in das dafür vorgesehene Array. 
-\subsection{Allgemeiner Algorithmus}
-Die Grundidee von native Implementierung besteht darin, die Parameter *rle\_data, die ein mit RLE komprimierte Bitmap Array ist, iterative zu durchgehen und nach RLE umgekehrt in original Bitmap Array zu wandeln.
-\\Unsere Implementations bmp\_rle ein return value haben int als indikator, ob etwas fehlgeschlagen ist. Damit können wir fehlerhaftes Input kriegen und wollen zurückgeben, ob das Dekompression geklappt hat.
-\\Wenn das Feld ``Compression'' in der Bitmapinfoheader den Wert BI\_RLE8 ist, wird das 8-Bit-Bitmap mit dem Run-Length-Encoding (RLE) Format komprimiert. Dieses Format kann sowohl im encoded- als auch im absoluten Modes komprimieren. Beide Mode können an beliebiger Stelle in derselben Bitmap auftreten:
-\begin{itemize}
-\item Im encoded modus besteht aus zwei Bytes:
-    \begin{itemize}
-        \item Das erste Byte gibt an, wie viele aufeinanderfolgende Pixel mit dem Farbindex aus dem zweiten Byte gezeichnet werden sollen. 
-        \item Das zweite Byte ist Farbeindex, z.B. Die Bedeutung von [03 04] dekomprimiert zu [04 04 04]
-    \end{itemize}
-\item Zusätzlich kann das erste Byte des Paares auf 0 gesetzt werden, um ein Escape-Zeichen anzugeben, das das Ende einer Zeile, das Ende der Bitmap oder einen Delta-Wert angibt, abhängig vom Wert des zweiten Bytes. Die Interpretation des Escapes hängt vom Wert des zweiten Bytes des Paares ab, der einen der folgenden Werte haben kann:\item 0: Ende der Zeile\item 1: Ende der Bitmap\item 2: Delta. Die nach dem Escape folgenden 2 Bytes enthalten einen vorzeichenlosen Wert, der angibt, wie weit der nächste Pixel von der aktuellen Position nach rechts und nach oben verschoben ist. 
-\\Z.B. Die Bedeutung von [00 02 05 01] ist, dass der aktuelle Zeiger 5 Byte nach rechts und dann eine Zeile nach unten geschoben wird, d.h. ein Teil der Pixel wird übersprungen.
-\item Im absoluten Modus ist das erste Byte 0 und das zweite Byte hat einen Wert im Bereich von 03H bis FFH. Das zweite Byte gibt die Anzahl der folgenden Bytes an, wobei jedes Byte einen Farbindex für ein einzelnes Pixel enthält. Wenn das zweite Byte 2 oder weniger beträgt, hat das Escape die gleiche Bedeutung wie im Codierungsmodus.
-\\Im absoluten Modus muss jede Laufzeit mit Nullen aufgefüllt werden, um auf einer 16-Bit-Byte-Grenze zu enden.
-\\z.B. [00 03 45 56 67 00] dekomprimiert zu [45 56 67]. [00 04 39 56 67 12] dekomprimiert zu [39 56 67 12].
-\\Wenn das zweite Byte eine gerade Zahl ist, ist die Struktur wie oben beschrieben.
-\\Wenn das zweite Byte eine ungerade Zahl ist, wird am Ende dieser Dateneinheit eine zusätzliche “00“ angefügt
-\end{itemize}
-Das folgende Beispiel zeigt die hexadezimalen Werte einer komprimierten 8-Bit-Bitmap: [03 04] [05 06] [00 03 45 56 67 00] [02 78] [00 02 05 01]  [02 78] [00 00] [09 1E] [00 01]
-Das Prozess zeigt Dekompression.
+\subsection{Naive Implementation}
+Unsere Implementations haben ein return value int als indikator, ob etwas fehlgeschlagen ist. Damit können wir fehlerhaftes Input kriegen und wollen zurückgeben, ob das Dekompression geklappt hat.
+Das folgende Beispiel zeigt den Dekompressionsprozess, wie eine komprimierte Bitmap mit Hilfe des RLE-Algorithmus in eine unkomprimierte Bitmap umwandelt.
+Die Eingabe ist eine komprimierten 8-Bit-Bitmap mit hexadezimalen Werten: [03 04] [05 06] [00 03 45 56 67 00] [02 78] [00 02 05 01]  [02 78] [00 00] [09 1E] [00 01].
 \begin{figure}[H]
-        \centering  \includegraphics[width=0.8\textwidth]{./img/process.png}
-        \caption{RLE Konzept}
-        \label{fig:enter-label}
+        \centering  \includegraphics[width=1.0\textwidth]{./img/rle-algorithm.png}
+        \caption{Run Length Encoding}
+        \label{fig:label1}
     \end{figure}
-\subsection{Impementierung}
-\subsubsection{Naive Implementation}
-Um den Aufbau der naiven Implementierung deutlich nachvollzuziehen, folgend ist die Pseudo code, die vollständige Code sieht in bmp\_rle in der Datei main.c.
-Der Vorteil dieser Implementierung in C ist, dass der Code logisch verständlich, mit guter Lesbarkeit ist und schnell implementiert werden kann.
-\subsubsection{Optimierung1:Run length bound check}
-\subsubsection{Optimierung2:Reduced memory access}
-\subsubsection{Optimierung3:Use local array}
+\subsection{Optimierung1:Run length bound check}
+\begin{figure}[H]
+        \centering  \includegraphics[width=0.8\textwidth]{./img/Bound Check Ansatz.png}
+        %\caption{Run Length Encoding}
+        \label{fig:label2}
+    \end{figure}
+\subsection{Optimierung2:Reduced memory access}
+\subsection{Optimierung3:Use local array}
+\subsection{Optimierung4:Disapprove SIMD}
+\subsection{Optimierung6:Combined V2 und V3}
+\subsection{Optimierung7:Main Version}
+\begin{figure}[H]
+        \centering  \includegraphics[width=0.8\textwidth]{./img/Main Ansatz.png}
+        %\caption{Run Length Encoding}
+        \label{fig:label3}
+    \end{figure}
 % TODO: Je nach Aufgabenstellung einen der Begriffe wählen
 
 \section{Korrekheit}
 \subsection{Image Vergleich}
-In unserem Experiment haben wir zur Bewertung der Ähnlichkeit zwischen den ursprünglichen dekomprimierten Daten und den getesteten generierten dekomprimierten Daten die SSIM-Methode ausgewählt. %SSIM (Structural Similarity Index)~\cite{ssim1} ist ein Qualitätsmaß für die Ähnlichkeit von Bildern. Es wurde entwickelt, um die Wahrnehmung des menschlichen visuellen Systems nachzuahmen. Der SSIM-Index bewertet die strukturelle Ähnlichkeit zwischen zwei Bildern, indem er die Helligkeit, den Kontrast und die Struktur berücksichtigt. \\
+In unserem Experiment haben wir zur Bewertung der Ähnlichkeit zwischen den ursprünglichen dekomprimierten Daten und den getesteten generierten dekomprimierten Daten die SSIM-Methode ausgewählt. SSIM (Structural Similarity Index) ist ein Qualitätsmaß für die Ähnlichkeit von Bildern. Es wurde entwickelt, um die Wahrnehmung des menschlichen visuellen Systems nachzuahmen. Der SSIM-Index bewertet die strukturelle Ähnlichkeit zwischen zwei Bildern, indem er die Helligkeit, den Kontrast und die Struktur berücksichtigt. \\
  Der SSIM-Index kann Werte zwischen -1 und 1 annehmen, wobei 1 eine perfekte Ähnlichkeit zwischen den Bildern darstellt. Ein Wert von 1 bedeutet, dass die Bilder in Bezug auf Helligkeit, Kontrast und Struktur nahezu identisch sind. Ein Wert nahe bei -1 zeigt an, dass die Bilder sehr unterschiedlich sind. Um den SSIM-Index zu berechnen, werden die Originalbilder unkomprimierten Bilder und die generierten unkomprimierten Bilder miteinander verglichen. Die Helligkeit, der Kontrast und die Struktur werden für jedes Fenster berechnet und zu einem Gesamt-Score zusammengefasst. \\
-Die Änlichkeit zwischen zwei Bilder $x$ und $y$ von Größe NxN ist mit %folgenden Formula dagestellt~\cite{ssim1}:
+Die Änlichkeit zwischen zwei Bilder $x$ und $y$ von Größe NxN ist mit folgenden Formula dargestellt~\cite{ssim1}:
 \begin{equation}
     \mathbf{SSIM}(x,y) = \frac{(2\mu_{x}\mu_{y} + c_1)(2\sigma_{xy} + c2)}{(\mu_{x}^{2}+\mu_{y}^2+c_{2})}
 \end{equation}
@@ -159,7 +165,7 @@ mit
     \item $k_1=0,01$ und $k_2=0,03$
 \end{itemize} 
 Um die Korrektheit zu testen, wurde die Python-Funktion structural\_similarity scikit-image und OpenCV Bibliothek verwendet, weil diese beiden Bibliotheken in der Bildverarbeitung weit verbreitet sind. Wir haben folgendes light-weighted Skript implementiert, um die Korrektheit zu testen.
-Wir vergleichen alle dekomprimierten Bilder mit dem Originalbild, um den SSIM Score zu ermitteln. Wir verwenden Vx, um die Vergleiche zu bezeichnen. Vx ist der Vergleich zwischen dem ursprünglichen unkomprimierten Bild und dem erzeugten dekomprimierten Bild mit der Implementierungsversion x. %Wie in der Tabelle~\ref{tab:ssim_label} gezeigt, die SSIM Scores immer 1,0 sind, weil RLE ein verlustfreier
+Wir vergleichen alle dekomprimierten Bilder mit dem Originalbild, um den SSIM Score zu ermitteln. Wir verwenden Vx, um die Vergleiche zu bezeichnen. Vx ist der Vergleich zwischen dem ursprünglichen unkomprimierten Bild und dem erzeugten dekomprimierten Bild mit der Implementierungsversion x. Wie in der Tabelle~\ref{tab:ssim_label} gezeigt, die SSIM Scores immer 1,0 sind, weil RLE ein verlustfreier
 Kompressionsalgorithmus ist. Die Dekompression erfolgt nach denselben Regeln wie
 die Kompression, und die wiederhergestellten Daten sind identisch mit den vorher kom-
 primierten Daten, nicht nur ähnlich.
@@ -169,7 +175,7 @@ primierten Daten, nicht nur ähnlich.
     \label{tab:ssim_label}
     \begin{tabular}{llllll}
         \toprule
-        Bild  & SSIM(V1) & SSIM(V2) & SSIM(V3) & SSIM(V4) & SSIM(V5) \\
+        Bild  & SSIM(V1) & SSIM(V2) & SSIM(V3) & SSIM(V6) & SSIM(V7) \\
         Lena& 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
         marbles & 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
         Heart & 1.0 & 1.0 & 1.0 & 1.0 & 1.0 \\
@@ -189,81 +195,22 @@ Der Einfachheit halber bezeichnen wir im Folgenden den naiven Algorithmus als V1
 \\V7 unterscheidet, ob das BMP Grafik Padding erfordern. BMP Datei format erfordert stride, wenn die Breite des Bildes kein Vielfaches von 4 ist. In diesem Fall, muss width+stride, so dass die Summe ein Vielfaches von 4 ist. V1 durchläuft das Array mit Hilfe einer for-Schleife, wobei in jeder Schleife festgestellt wird, ob in jeder Zeile ein Stride vorhanden ist. V7 stellt fest, ob im Bild ein Stride vorhanden ist, bevor er in die for-Schleife eintritt, und wenn kein Stride vorhanden ist, wird der Stride nicht mehr bei jeder Aktualisierung von xPos und yPos berechnet, was Rechenzeit spart. Darüber hinaus enthält V7 auch die Optimierungen von V2 und V3.
 \\Die Eingabedatei sind lena\_8bpp\_rle\_compressed.bmp, wobei jede Optimierung im Vergleich zu Naive Ansatz eine Geschwindigkeitsverbesserung bewirkt. Das Tabelle links unten zeigt den Geschwindigkeitszuwachs der einzelnen Algorithmen im Vergleich zu V1. Das Diagramm rechts zeigt die Laufzeit der verschiedenen Algorithmen für das selben BMP Grafik. Die Berechnung der Laufzeit wurden jeweils 3000 mal durchgeführt, um ein arithmetisches Mittel für jede Eingabegröße zu bilden. 
 \\Die Messergebnisse sind den folgenden Grafiken zu entnehmen:
-\\
-\includegraphics[scale=0.6]{Ausarbeitung/img/pic3.png}
-\begin{tikzpicture}
-    \begin{axis}[
-        title=lena,
-        width  = 0.35*\textwidth,
-        height = 5cm,
-        major x tick style = transparent,
-        ybar=2*\pgflinewidth,
-        bar width=8pt,
-        ymajorgrids = true,
-        ylabel={Laufzeit in ms},
-        symbolic x coords={V1,V2,V3,V6,V7},
-        xtick = data,
-        scaled y ticks = false,
-        enlarge x limits=0.25,
-        ymin=0,
-        legend cell align=left,
-        legend style={
-                at={(.3,.6)},
-                anchor=south,
-                column sep=1ex
-        }
-    ]
-    \addplot[style={bblue,fill=bblue,mark=none}]
-            coordinates {(V1,1265)(V2,835)(V3,608)(V6,585)
-            (V7,625)};
-    \end{axis}
-\end{tikzpicture}
-\\
-\\Die obere Grafik zeigt, dass jede Optimierung im Vergleich zu Naive Ansatz eine Geschwindigkeitsverbesserung bewirktdass. Die Optimierungen in V3,V6,V7 führt zu Geschwindigkeitsverbesserungen von über 50 \%, während Bound-Check-Ansatz(V2) relative wengier Performanzwachs aufzeigt.
+\begin{figure}[H]
+        \centering  \includegraphics[width=0.9\textwidth]{./img/same lena.png}
+        %\caption{RLE Konzept}
+        \label{fig:label4}
+    \end{figure}
+Die obere Grafik zeigt, dass jede Optimierung im Vergleich zu Naive Ansatz eine Geschwindigkeitsverbesserung bewirktdass. Die Optimierungen in V3,V6,V7 führt zu Geschwindigkeitsverbesserungen von über 50 \%, während Bound-Check-Ansatz(V2) relative wengier Performanzwachs aufzeigt.
 \\Der Grund könnte sein, dass die Reduzierung der Speicherzugriffe (V3) eine enorme Zeitersparnis mit sich bringt und die Berechnung der Koordinatenpositionen in der Schleife (V2) nicht viel Zeit in Anspruch nimmt. Daher ist die Leistungsoptimierung durch die Reduzierung der Speicherzugriffe noch besser. 
 \subsubsection{Vergleich der Laufzeit verschiedener Ansätzen für BMP verschiedener Farbwiederholung}
 Um die Performanz der Lösungsansätzen weiter zu analysieren, wird jeweils die Laufzeit der sieben Ansätzen für Eingabe mit unterschiedlichen Farbredundanz verglichen. 
 \\Lena\_color und Lena\_grayscale haben gleiche Größe, der einzelen Unterschied ist: Lena besitzt inhomogenen Farben und eine geringere Farbwiederholungsrate, während lena\_Gray homogenen Farben und damit eine höhere Farberedundanz hat.
 \\Die zwei Proben werden absichtlich gemessen, um den Einfluss von Farbewiederholung auf Laufzeit der Lösungsansätzen zu anlysieren. Die Messergebnisse sind den folgenden Grafiken zu entnehmen:
-\\Vergleich der Laufzeit verschiedener Ansätzen 
-\\für BMP verschiedener Farbwiederholung
-\\
-\begin{tikzpicture}
-    \begin{axis}[
-        width  = 0.4*\textwidth,
-        height = 5cm,
-        major x tick style = transparent,
-        ybar=2*\pgflinewidth,
-        bar width=6pt,
-        ymajorgrids = true,
-        symbolic x coords={lena color,lena gray},
-        ylabel = {Laufzeit in ms},
-        xtick = data,
-        scaled y ticks = false,
-        enlarge x limits=0.35,
-        ymin=0,
-        legend cell align=left,
-        legend style={
-                at={(1.2,.3)},
-                anchor=south,
-                column sep=1ex
-        }
-    ]
-        \addplot[style={burgundy,fill=burgundy,mark=none}]
-            coordinates {(lena color,728)(lena gray,344)};
-        \addplot[style={orange,fill=orange,mark=none}]
-              coordinates {(lena color,766)(lena gray,341)};
-        \addplot[style={amber,fill=amber,mark=none}]
-             coordinates {(lena color,641)(lena gray,258)};
-        \addplot[style={blue,fill=blue,mark=none}]
-             coordinates {(lena color,612)(lena gray,319)};
-        \addplot[style={cadet,fill=cadet,mark=none}]
-              coordinates {(lena color,654)(lena gray,329)};
-         \legend{V1,V2,V3,V6,V7}
-    \end{axis}
-\end{tikzpicture}
-\includegraphics[scale=0.6]{Ausarbeitung/img/grayscale.png}
-\\
+\begin{figure}[H]
+        \centering  \includegraphics[width=0.9\textwidth]{./img/different lena.png}
+        %\caption{RLE Konzept}
+        \label{fig:label5}
+    \end{figure}
 \begin{table}[h]
     \centering
     \caption{Laufzeitzuwachs von Ansätzen für verschiedener Farbwiederholung}
@@ -280,17 +227,16 @@ Um die Performanz der Lösungsansätzen weiter zu analysieren, wird jeweils die 
         \bottomrule
     \end{tabular}
 \end{table}
-\\
 Die obige Tabelle zeigt, dass die kombinierte Version 6 den höchsten Speedup von 56.32\% erzielt. Interessanterweise weist Naive Implementation mit 51.38\% Speedup auch gute Ergebnisse auf, besser als V2 und V3 jeweils 28.50\% und 21.05\% erhört, was vielleicht daran liegt, dass sich die Laufzeit bei Verarbeitung von farbigen BMP Dateien bereits viel verkürzt, so dass die Speedup nicht so stark optimiert werden.
 \\Somit lässt sich erkennen, alle Ansätzen läuft bei der Dekomprimierung von Bildern mit hoher Farbewiederholungsrate deutlicher kürzerer Zeit als bei der Dekomprimierung von Bildern mit geringer Farbredundanz. 
 \subsubsection{Vergleich zwischen BMP verschiedener Größe}
 In diesem Abschnitt wird die Laufzeit der Algorithmen für selben BMP mit unterschiedlcihen Größen getestet. Eingabe Dateien sind lena.bmp in Größe 128X128 Pixel,256X256 Pixel,512X512 Pixel,1920X1080Pixel. Der einzelne Unterschied ist Image Größe. Mithilfe Photoshop 2022 werden die Test-Bilder erstellt.
-\\
 \begin{figure}[H]
-        \centering  \includegraphics[width=0.8\textwidth]{Ausarbeitung/img/pic4.png}
+        \centering  \includegraphics[width=0.9\textwidth]{./img/pic4.png}
         \caption{Laufzeit von BMP verschiedener Größe}
-        \label{fig:enter-label}
-    \end{figure}
+        \label{fig:label6}
+\end{figure}
+    
 Aus der obigen Tabelle ist ersichtlich, je größer die BMP Datei ist, desto langsamer die Algorithmus von Dekomprimierung. Außerdem wird die Laufzeit von V1 am stärksten von der Bildgröße beeinflusst.
 \\Eine BMP-Datei besteht aus vier Teilen: BMPHeader, InfoHeader, color table und Pixel-Array. Die beiden Headergrößen sind fest, die Palette und das Array ändern sich dynamisch.Die beiden Bereiche nehmen in der Regel den größten Teil des Speicherplatzes ein. 
 \\Außerdem wird RLE-Algorithmus nur auf das Pixel-Array angewendet. Wenn das Pixel-Array als Probe betrachten wird und die Laufzeit der Lösungsansätze gemessen wird, kriegen wir eine neue Perspektive für die Performanzanalyse. Dies hilft uns, Algorithmus und die Eigenschaft von BMP besser zu verstehen. Die Auswirkung der Bildgröße auf die Leistung des Algorithmus wird im nächsten Abschnitt ausführlicher analysiert.
@@ -299,10 +245,10 @@ In letztem Abschnitt wird die gesamte BMP Datei als Eingabedatei betrachtet und 
 \\Deshalb wird in diesem Anschnitt eine Methodik, generate evenly distributed Pixel Array eingeführt. Diese Funktion generiert gleichmäßig verteilte Test case mit einer festgelegten maximalen Länge. Die Durchläufe sind gleichmäßig von 1 bis n (maximal 255) verteilt.
 Alle Versionen wurden mit Bildern verschiedener Größen getestet und mit vielen Wiederholungen durchgeführt. Dadurch kann man vergleichen, wie die Algorithmen bei verschiedenen Längen funktionieren.
 Die Testergebnisse sind in der folgenden Tabelle dargestellt.
-\begin{table}[h]
+\begin{table}[ht]
     \centering
     \caption{Ausführungszeit von unterschiedlichen Pixel Array}
-    \label{tab:label1}
+    %\label{tab:label1}
     \begin{tabular}{lllll}
         \toprule
         length & avg & execution time \\
