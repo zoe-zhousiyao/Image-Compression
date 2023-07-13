@@ -115,10 +115,7 @@ Die Grundidee von native Implementierung besteht darin, die Parameter *rle\_data
         \item Das erste Byte gibt an, wie viele aufeinanderfolgende Pixel mit dem Farbindex aus dem zweiten Byte gezeichnet werden sollen. 
         \item Das zweite Byte ist Farbeindex, z.B. Die Bedeutung von [03 04] dekomprimiert zu [04 04 04]
     \end{itemize}
-\item Zusätzlich kann das erste Byte des Paares auf 0 gesetzt werden, um ein Escape-Zeichen anzugeben, das das Ende einer Zeile, das Ende der Bitmap oder einen Delta-Wert angibt, abhängig vom Wert des zweiten Bytes. Die Interpretation des Escapes hängt vom Wert des zweiten Bytes des Paares ab, der einen der folgenden Werte haben kann:
-\item 0: Ende der Zeile
-\item 1: Ende der Bitmap
-\item 2: Delta. Die nach dem Escape folgenden 2 Bytes enthalten einen vorzeichenlosen Wert, der angibt, wie weit der nächste Pixel von der aktuellen Position nach rechts und nach oben verschoben ist. 
+\item Zusätzlich kann das erste Byte des Paares auf 0 gesetzt werden, um ein Escape-Zeichen anzugeben, das das Ende einer Zeile, das Ende der Bitmap oder einen Delta-Wert angibt, abhängig vom Wert des zweiten Bytes. Die Interpretation des Escapes hängt vom Wert des zweiten Bytes des Paares ab, der einen der folgenden Werte haben kann:\item 0: Ende der Zeile\item 1: Ende der Bitmap\item 2: Delta. Die nach dem Escape folgenden 2 Bytes enthalten einen vorzeichenlosen Wert, der angibt, wie weit der nächste Pixel von der aktuellen Position nach rechts und nach oben verschoben ist. 
 \\Z.B. Die Bedeutung von [00 02 05 01] ist, dass der aktuelle Zeiger 5 Byte nach rechts und dann eine Zeile nach unten geschoben wird, d.h. ein Teil der Pixel wird übersprungen.
 \item Im absoluten Modus ist das erste Byte 0 und das zweite Byte hat einen Wert im Bereich von 03H bis FFH. Das zweite Byte gibt die Anzahl der folgenden Bytes an, wobei jedes Byte einen Farbindex für ein einzelnes Pixel enthält. Wenn das zweite Byte 2 oder weniger beträgt, hat das Escape die gleiche Bedeutung wie im Codierungsmodus.
 \\Im absoluten Modus muss jede Laufzeit mit Nullen aufgefüllt werden, um auf einer 16-Bit-Byte-Grenze zu enden.
@@ -399,4 +396,3 @@ In Hinsicht auf die Problemstellung, ein RLE-komprimierten BMP-Grafiken zu dekom
 \bibliography{Ausarbeitung.bib}{}
 
 \end{document}
-
