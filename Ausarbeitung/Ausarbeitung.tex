@@ -141,7 +141,7 @@ Der Vorteil dieser Implementierung in C ist, dass der Code logisch verständlich
 
 \section{Korrekheit}
 \subsection{Image Vergleich}
-In unserem Experiment haben wir zur Bewertung der Ähnlichkeit zwischen den ursprünglichen dekomprimierten Daten und den getesteten generierten dekomprimierten Daten die SSIM-Methode ausgewählt. SSIM (Structural Similarity Index)~\cite{ssim1} ist ein Qualitätsmaß für die Ähnlichkeit von Bildern. Es wurde entwickelt, um die Wahrnehmung des menschlichen visuellen Systems nachzuahmen. Der SSIM-Index bewertet die strukturelle Ähnlichkeit zwischen zwei Bildern, indem er die Helligkeit, den Kontrast und die Struktur berücksichtigt. \\
+In unserem Experiment haben wir zur Bewertung der Ähnlichkeit zwischen den ursprünglichen dekomprimierten Daten und den getesteten generierten dekomprimierten Daten die SSIM-Methode ausgewählt. %SSIM (Structural Similarity Index)~\cite{ssim1} ist ein Qualitätsmaß für die Ähnlichkeit von Bildern. Es wurde entwickelt, um die Wahrnehmung des menschlichen visuellen Systems nachzuahmen. Der SSIM-Index bewertet die strukturelle Ähnlichkeit zwischen zwei Bildern, indem er die Helligkeit, den Kontrast und die Struktur berücksichtigt. \\
  Der SSIM-Index kann Werte zwischen -1 und 1 annehmen, wobei 1 eine perfekte Ähnlichkeit zwischen den Bildern darstellt. Ein Wert von 1 bedeutet, dass die Bilder in Bezug auf Helligkeit, Kontrast und Struktur nahezu identisch sind. Ein Wert nahe bei -1 zeigt an, dass die Bilder sehr unterschiedlich sind. Um den SSIM-Index zu berechnen, werden die Originalbilder unkomprimierten Bilder und die generierten unkomprimierten Bilder miteinander verglichen. Die Helligkeit, der Kontrast und die Struktur werden für jedes Fenster berechnet und zu einem Gesamt-Score zusammengefasst. \\
 Die Änlichkeit zwischen zwei Bilder $x$ und $y$ von Größe NxN ist mit %folgenden Formula dagestellt~\cite{ssim1}:
 \begin{equation}
@@ -159,7 +159,7 @@ mit
     \item $k_1=0,01$ und $k_2=0,03$
 \end{itemize} 
 Um die Korrektheit zu testen, wurde die Python-Funktion structural\_similarity scikit-image und OpenCV Bibliothek verwendet, weil diese beiden Bibliotheken in der Bildverarbeitung weit verbreitet sind. Wir haben folgendes light-weighted Skript implementiert, um die Korrektheit zu testen.
-Wir vergleichen alle dekomprimierten Bilder mit dem Originalbild, um den SSIM Score zu ermitteln. Wir verwenden Vx, um die Vergleiche zu bezeichnen. Vx ist der Vergleich zwischen dem ursprünglichen unkomprimierten Bild und dem erzeugten dekomprimierten Bild mit der Implementierungsversion x. Wie in der Tabelle~\ref{tab:ssim_label} gezeigt, die SSIM Scores immer 1,0 sind, weil RLE ein verlustfreier
+Wir vergleichen alle dekomprimierten Bilder mit dem Originalbild, um den SSIM Score zu ermitteln. Wir verwenden Vx, um die Vergleiche zu bezeichnen. Vx ist der Vergleich zwischen dem ursprünglichen unkomprimierten Bild und dem erzeugten dekomprimierten Bild mit der Implementierungsversion x. %Wie in der Tabelle~\ref{tab:ssim_label} gezeigt, die SSIM Scores immer 1,0 sind, weil RLE ein verlustfreier
 Kompressionsalgorithmus ist. Die Dekompression erfolgt nach denselben Regeln wie
 die Kompression, und die wiederhergestellten Daten sind identisch mit den vorher kom-
 primierten Daten, nicht nur ähnlich.
@@ -176,25 +176,6 @@ primierten Daten, nicht nur ähnlich.
         \bottomrule
     \end{tabular}
 \end{table}
-
-\subsection{End-to-End Test}
-In diesem Unterabschnitt überprüfen wir die Korrektheit unserer Implementierung aus der Perspektive des End-to-End-Tests, auch als Benutzeroberflächentest bezeichnet. 
-Benutzeroberflächentests werden verwendet, um die Funktionalität, Benutzerfreundlichkeit und Korrektheit einer Benutzerschnittstelle zu überprüfen. Bei diesen Tests wird die Benutzerschnittstelle eines Systems oder einer Anwendung in verschiedenen Szenarien getestet, um sicherzustellen, dass sie den Anforderungen und Erwartungen der Benutzer entspricht.
-Wir konzentrieren uns auf die folgenden Randfälle:
-\begin{itemize}
-    \item Ob das Programm mit dem nicht unterstützten Bildformat, wie zum Beispiel JPG-Format, umgehen kann.
-    \item Wenn die unkomprimierte Datei bereitgestellt wird, ob das Programm in der Lage ist, die falsche Datei zu erkennen und den Fehler zu melden.
-    \item In der Befehlszeilenschnittstelle, wenn der Benutzer den Anweisungen nicht folgt und Optionen sowie Positionsargumente nicht angibt, ob das Programm in der Lage ist, solche Probleme zu erkennen und nützliche Informationen zu melden.
-\end{itemize}
-Aus diesem Grund haben wir ein Bash-Shell-Skript erstellt, das automatisch eine Reihe von Befehlen ausführt, einschließlich solcher, die nicht vom Programm unterstützt werden, um die Abdeckung zu erweitern, damit wir die Fragen beantworten können.
-\begin{figure}[!htb]
-       \begin{minipage}{0.8\textwidth}
-        \centering  
-        \includegraphics[width=0.8\linewidth]{./img/output.png}
-        \caption{End-to-End Test Ergebnisse}\label{Fig:e2etest}
-        \end{minipage}\hfill
-    \end{figure}
-
 \section{Performanzanalyse}
 Im Folgenden werden die Performanz des Programms aus zwei verschiedenen Aspekten analysieren: Laufzeitanalyse von sieben Lösungsansätzen zur Dekomprimierung von BMP-Grafiken, Laufzeitanalyse zur Dekomprimierung von pixel Array. Außerdem wird der Zeitaufwand anhand unterschiedlichen Eingabedateien analysiert und bewertet. 
 \subsection{Zeitmessungsmethodik und Umgebung}
