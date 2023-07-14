@@ -447,6 +447,9 @@ main(int argc, char **argv)
 
 	// Let the OS close our remaining files on regular program execution.
 	// Files: C17: 7.21.3.5
+	// Valgrind does complain though (up to 2 blocks, they go away when we use
+	// fclose).
+
 	free(uncomprImg);
 	// Only free image.data if it wasn't free'd before (if file gets written,
 	// uncomprImg and image.data are the same, so we have to check here).
