@@ -1,11 +1,19 @@
-# Images
-0204_student/
+# Compiled object files
+*.o
 
-# IDE, editor, ...
-CMakeLists.txt
-.vscode/
-.idea/
+# Compiled binary files
+a.out
+*.exe
 
-# Generated files
-out/*
-!out/.gitkeep
+# Build directory
+/build/
+build/
+
+# Temporary files
+*.tmp
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
